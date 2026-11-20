@@ -54,3 +54,18 @@ dkms.conf
 # user set
 *.hexf
 *.crf
+
+# ===== Keil MDK 构建产物（不要提交）=====
+# 注意：example/*/bin/ 下的 ER_ROM_CODE / JUMP_TABLE / OTA_APP_LOADER 等
+# 是 OTA 示例依赖的预编译组件，不属于构建产物，必须保留，故不忽略 bin/。
+Objects/
+Listings/
+*.axf
+*.htm
+*.lnp
+*.dep
+*_Target*.dep
+*.build_log.htm
+*.uvguix.*
+*.hex16
+*.swp
