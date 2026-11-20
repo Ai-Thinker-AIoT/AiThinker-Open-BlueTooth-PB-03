@@ -15,7 +15,7 @@
 
     Architecture:
       - LOG UART (UART0) → P32(TX) / P33(RX) @ 1M baud
-      - AT  UART (UART1) → P9(TX)  / P10(RX) @ 500000 baud (interrupt TX)
+      - AT  UART (UART1) → P9(TX)  / P10(RX) @ 1000000 baud (interrupt TX)
 **************************************************************************************************/
 
 #include "user_serial.h"

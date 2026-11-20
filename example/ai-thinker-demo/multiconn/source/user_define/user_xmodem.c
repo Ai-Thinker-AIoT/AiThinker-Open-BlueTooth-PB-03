@@ -5,7 +5,7 @@
     Upgrade transport: AT UART (UART1) P9(TX)/P10(RX).
 
     Flow with host ota.py:
-      1. Host sends   AT+UARTOTA\r\n      (AT command, AT UART @ 500000)
+      1. Host sends   AT+UARTOTA\r\n      (AT command, AT UART @ 1000000)
       2. handler      -> user_xmodem_start_request() posts USER_XMODEM_START_EVT
       3. user_xmodem_processevent() [OSAL task ctx]:
            USER_XMODEM_START_EVT -> multiRole_PauseRadio() (radio off),

@@ -1,7 +1,7 @@
 # PHY62XX SDK V3.1.5（含公司示例）
 
 本仓库基于 Phyplus **PHY62XX_SDK_3.1.5**（适用 PHY6222 / PHY6252 / PB-03 模块），
-在保持原厂 SDK 源码完整的前提下，增加了公司自研示例（`example/company/`）。
+在保持原厂 SDK 源码完整的前提下，增加了 AI-Thinker 自研示例（`example/ai-thinker-demo/`）。
 
 - 原厂 SDK 版本：`PHY62XX_SDK_3.1.5`（见 [release_note.md](release_note.md)）
 - 上游基线标签：`sdk-v3.1.5-upstream`
@@ -33,7 +33,7 @@
 ```
 
 > **约定**：`components/`、`lib/`、`misc/` 以及 `example/` 下的原厂目录视为**只读**，
-> 公司代码只放在 `example/company/` 内。这样可以随时与上游 SDK 做 diff 并平滑升级。
+> AI-Thinker 代码只放在 `example/ai-thinker-demo/` 内。这样可以随时与上游 SDK 做 diff 并平滑升级。
 
 ---
 
@@ -41,13 +41,13 @@
 
 | 示例 | 路径 | 说明 | 文档 |
 |------|------|------|------|
-| **multiconn** | `example/company/multiconn` | 单芯片 BLE 主从一体（可同时 1 从机 + 1 主机），内置 AT 命令框架、BLE-UART 透传、UART Xmodem 固件升级、调试探针 | [README](example/company/multiconn/README.md) |
-| **slb_ota** | `example/company/slb_ota` | 基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例 | 见工程注释 |
-| **slboot** | `example/company/slboot` | SLB OTA bootloader，供 `slb_ota` 配合使用 | — |
+| **multiconn** | `example/ai-thinker-demo/multiconn` | 单芯片 BLE 主从一体（可同时 1 从机 + 1 主机），内置 AT 命令框架、BLE-UART 透传、UART Xmodem 固件升级、调试探针 | [README](example/ai-thinker-demo/multiconn/README.md) |
+| **slb_ota** | `example/ai-thinker-demo/slb_ota` | 基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 PPSP 服务接收固件 | [README](example/ai-thinker-demo/slb_ota/README.md) |
+| **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader，检查交换区并搬移/跳转新固件 | [README](example/ai-thinker-demo/slboot/README.md) |
 
-> **目录深度约定**：`example/company/<demo>` 与 `example/ble_*/*` 同为 3 层，
+> **目录深度约定**：`example/ai-thinker-demo/<demo>` 与 `example/ble_*/*` 同为 3 层，
 > 工程文件里的 `..\..\..\components\...` 等相对路径可直接复用。
-> **请勿**再向下嵌套（如 `example/company/slb_ota/app`），否则相对路径全部失效。
+> **请勿**再向下嵌套（如 `example/ai-thinker-demo/slb_ota/app`），否则相对路径全部失效。
 
 ---
 
@@ -60,9 +60,9 @@
 
    | 示例 | 工程文件 |
    |------|----------|
-   | multiconn | `example/company/multiconn/multiconn.uvprojx` |
-   | slb_ota | `example/company/slb_ota/slb_ota.uvprojx` |
-   | slboot | `example/company/slboot/slboot.uvprojx` |
+   | multiconn | `example/ai-thinker-demo/multiconn/multiconn.uvprojx` |
+   | slb_ota | `example/ai-thinker-demo/slb_ota/slb_ota.uvprojx` |
+   | slboot | `example/ai-thinker-demo/slboot/slboot.uvprojx` |
 
 3. 编译输出到各工程的 `Objects/`、`Listings/`（已被 `.gitignore` 忽略，请勿提交）
 
@@ -70,10 +70,10 @@
 
 ### 3.2 GCC
 
-部分工程提供 `gcc/Makefile`（如 `example/company/slb_ota/gcc/Makefile`）：
+部分工程提供 `gcc/Makefile`（如 `example/ai-thinker-demo/slb_ota/gcc/Makefile`）：
 
 ```bash
-cd example/company/slb_ota/gcc
+cd example/ai-thinker-demo/slb_ota/gcc
 make -j
 ```
 
@@ -88,7 +88,7 @@ make -j
 git switch -c upstream/v3.1.6 sdk-v3.1.5-upstream
 # ... 用新 SDK 覆盖 components/ lib/ misc/ 并提交 ...
 
-# 2) 合入主干（你的代码全在 example/company/ 下，不会冲突）
+# 2) 合入主干（自研代码全在 example/ai-thinker-demo/ 下，不会冲突）
 git switch main
 git merge upstream/v3.1.6
 
@@ -105,7 +105,7 @@ git merge upstream/v3.1.6
 - `example/*/bin/` 下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER` 等是
   **OTA 示例依赖的预编译组件，不属于构建产物**，请勿删除或忽略
 - 新增业务代码请放在各示例的 `source/user_define/` 下，避免修改 SDK profile 源码
-- 新增示例请放在 `example/company/<demo>/`，并保持 3 层深度
+- 新增示例请放在 `example/ai-thinker-demo/<demo>/`，并保持 3 层深度
 
 ---
 

@@ -2,7 +2,7 @@
     @file     user_serial.h
     @brief    User-defined serial port configuration and initialization
               - LOG UART:  UART0, P32(TX) / P33(RX), 1M baud
-              - AT  UART:  UART1, P9(TX)  / P10(RX), 500000 baud
+              - AT  UART:  UART1, P9(TX)  / P10(RX), 1000000 baud
 
     Design principle: Low coupling, high cohesion.
     All serial port pin/baud definitions are centralized here.
@@ -32,7 +32,7 @@ extern "C" {
  *
  * Baud 1000000: the UART clock is pclk/16 = 3 MHz with an integer divider,
  * so 921600 is not representable (would be ~7% off → bit errors).  1000000
- * divides the 3 MHz clock exactly (dll=6).  Host terminal must match.
+ * divides the 3 MHz clock exactly (dll=3).  Host terminal must match.
  *==========================================================================*/
 #define USER_AT_UART_INDEX          UART1
 #define USER_AT_UART_TX_PIN         P9

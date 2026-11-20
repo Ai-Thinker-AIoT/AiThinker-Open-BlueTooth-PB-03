@@ -5,7 +5,7 @@
 
     Why a separate engine:
               In normal AT mode the SDK's interrupt-driven tx_buf engine is
-              perfectly fine (small responses, ~1% CPU at 500000 baud).  In
+              perfectly fine (small responses, low CPU at 1000000 baud).  In
               transparent mode the downlink stream is continuous and must be
               pushed with as little CPU / ISR pressure as possible, so the
               UART is handed over to a RAM ring buffer driven by the GPDMA.

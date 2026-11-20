@@ -5,7 +5,7 @@
               Thin bridge between the AT command layer and the SDK's
               xmodem_service component:
 
-                AT+UARTOTA\r\n     (host, AT UART @ 500000)
+                AT+UARTOTA\r\n     (host, AT UART @ 1000000)
                      -> user_xmodem_start_request()
                      -> event -> user_xmodem_processevent() [OSAL task ctx]
                      -> [pause radio, settle USER_XMODEM_RADIO_QUIET_MS] ->

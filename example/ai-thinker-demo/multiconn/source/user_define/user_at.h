@@ -1,7 +1,7 @@
 /**************************************************************************************************
     @file     user_at.h
     @brief    User-defined AT command protocol framework.
-              Operates over the AT UART (UART1: P9/P10 @ 500000).
+              Operates over the AT UART (UART1: P9/P10 @ 1000000).
 
     Features:
       - Extensible AT command registration

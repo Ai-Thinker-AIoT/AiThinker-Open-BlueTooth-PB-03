@@ -1,7 +1,7 @@
 /**************************************************************************************************
     @file     user_at.c
     @brief    AT command protocol framework implementation.
-              Parses AT commands from the AT UART (UART1: P9/P10 @ 500000) and
+              Parses AT commands from the AT UART (UART1: P9/P10 @ 1000000) and
               dispatches to registered handlers.
 
     AT Command Format:
