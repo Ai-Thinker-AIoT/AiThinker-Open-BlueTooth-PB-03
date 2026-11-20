@@ -1,4 +1,4 @@
-# PHY62XX SDK V3.1.5（含公司示例）
+# PHY62XX SDK V3.1.5（含 AI-Thinker 示例）
 
 本仓库基于 Phyplus **PHY62XX_SDK_3.1.5**（适用 PHY6222 / PHY6252 / PB-03 模块），
 在保持原厂 SDK 源码完整的前提下，增加了 AI-Thinker 自研示例（`example/ai-thinker-demo/`）。
@@ -18,12 +18,14 @@
 ├── misc/                  # 链接脚本片段、ROM 符号表、jump table
 ├── _bld_script/           # 原厂构建脚本
 ├── example/
-│   ├── ble_central/       # 原厂示例（保持原样）
-│   ├── ble_peripheral/
+│   ├── OTA/               # 原厂示例（保持原样）
+│   ├── PhyPlusPhy/
+│   ├── ble_central/
+│   ├── ble_mesh/
 │   ├── ble_multi/
-│   ├── OTA/
+│   ├── ble_peripheral/
 │   ├── peripheral/
-│   └── company/           # ★ 公司自研示例
+│   └── ai-thinker-demo/   # ★ AI-Thinker 自研示例
 │       ├── multiconn/     # BLE 主从一体多连接 + AT + 透传 + Xmodem 升级
 │       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
 │       └── slboot/        # SLB OTA bootloader
@@ -66,26 +68,27 @@
 
 3. 编译输出到各工程的 `Objects/`、`Listings/`（已被 `.gitignore` 忽略，请勿提交）
 
-> `.uvoptx` / `.uvguix.*` 为个人调试配置，不随仓库提供，Keil 首次打开会自动生成。
+> 本仓库的**自研示例**不提供 `.uvoptx` / `.uvguix.*`（个人调试配置，Keil 首次打开会自动生成）；
+> 原厂示例中个别目录可能自带 `.uvoptx`，保持上游原样。
 
 ### 3.2 GCC
 
-部分工程提供 `gcc/Makefile`（如 `example/ai-thinker-demo/slb_ota/gcc/Makefile`）：
+当前提供 `gcc/Makefile` 的自研示例：
 
-```bash
-cd example/ai-thinker-demo/slb_ota/gcc
-make -j
-```
+| 示例 | 命令 |
+|------|------|
+| slb_ota | `cd example/ai-thinker-demo/slb_ota/gcc && make -j` |
+| slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
 
-需要 `arm-none-eabi-gcc` 工具链。
+需要 `arm-none-eabi-gcc` 工具链。`multiconn` 目前仅提供 Keil 工程。
 
 ---
 
 ## 四、与上游 SDK 同步
 
 ```bash
-# 1) 导入新版 SDK 到独立分支（基于上游基线标签）
-git switch -c upstream/v3.1.6 sdk-v3.1.5-upstream
+# 1) 从当前 main 拉出导入分支（保留 .gitignore 等仓库维护提交）
+git switch -c upstream/v3.1.6 main
 # ... 用新 SDK 覆盖 components/ lib/ misc/ 并提交 ...
 
 # 2) 合入主干（自研代码全在 example/ai-thinker-demo/ 下，不会冲突）
@@ -96,14 +99,17 @@ git merge upstream/v3.1.6
 ./scripts/check-sdk-pristine.sh sdk-v3.1.5-upstream
 ```
 
+> 首次推送时记得把基线标签一起推上去：`git push origin sdk-v3.1.5-upstream`。
+
 ---
 
 ## 五、提交约定
 
 - 不要提交构建产物：`Objects/`、`Listings/`、`*.axf`、`*.htm`、`*.lnp`、`*.dep`、
   `*.uvguix.*`、`*.hex16`（`.gitignore` 已覆盖）
-- `example/*/bin/` 下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER` 等是
-  **OTA 示例依赖的预编译组件，不属于构建产物**，请勿删除或忽略
+- 各 OTA 示例工程 `bin/` 目录下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER`、
+  `OTA_SECTOR` 等是 **OTA 示例依赖的预编译组件，不属于构建产物**，请勿删除或忽略
+  （如 `example/ai-thinker-demo/slboot/bin/`、`example/OTA/OTA_internal_flash/bin/`）
 - 新增业务代码请放在各示例的 `source/user_define/` 下，避免修改 SDK profile 源码
 - 新增示例请放在 `example/ai-thinker-demo/<demo>/`，并保持 3 层深度
 
