@@ -1,87 +1,92 @@
-# SLB OTA 应用示例 —— slb_ota
+<div align="center">
 
-| 项目       | 说明                                                     |
-|------------|----------------------------------------------------------|
-| 适用 SDK   | PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）       |
-| 示例目录   | `example/ai-thinker-demo/slb_ota`                        |
-| 工程文件   | `slb_ota/slb_ota.uvprojx`（Keil MDK5）<br>`slb_ota/gcc/Makefile`（GCC） |
-| 配套示例   | `example/ai-thinker-demo/slboot`（SLB bootloader）       |
+# SLB OTA Application Example — slb_ota
 
----
+</div>
 
-## 一、示例概述
+[![中文](https://img.shields.io/badge/中文-README-blue)](README.zh-CN.md)
 
-本示例基于 SDK 官方 `simpleBlePeripheral`，演示**基于 SLB（Smart Low-power Bootloader）的 OTA 升级**：
-
-- 设备作为 **Peripheral** 广播（单连接，`MAX_NUM_LL_CONN=1`）；
-- 开启 `PHY_OTA_ENABLE`，GATT 中注册 **PPSP 服务**（UUID `0xFEB3`），供手机端 PPSP OTA 工具下发固件；
-- 注册 PPSP 的 reset 回调：OTA 结束后收到 reset 指令，启动 **3 秒**延时（`SLB_OTA_ENDED_EVT`），延时到后软复位；
-- 复位后由 **slboot** 检查 Flash 交换区，把新镜像搬移到运行区并跳转执行。
-
-与 SDK 原版相比，AI-Thinker 只做了 OTA 接入相关的改动，集中在
-`source/simpleBLEPeripheral.c`：
-
-| 位置 | 改动 |
-|------|------|
-| `SimpleBLEPeripheral_Init()` | `ota_app_AddService()` 注释掉，改为 `ppsp_serv_add_serv(PPSP_SERV_CFGS_SERV_FEB3_MASK)` |
-| `SimpleBLEPeripheral_Init()` | 通过 `ppsp_impl_reg_serv_appl()` 注册 reset 回调 |
-| 新增 `ppsp_impl_reset_appCb()` | 启动 3s 定时器 `SLB_OTA_ENDED_EVT` |
-| 事件处理 | `SLB_OTA_ENDED_EVT` 到时调用 `hal_system_soft_reset()` |
-
-其余代码（广播、连接参数、SimpleProfile 等）保持原厂示例默认值。
+| Item | Description |
+|------|-------------|
+| SDK | PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module) |
+| Example directory | `example/ai-thinker-demo/slb_ota` |
+| Project files | `slb_ota/slb_ota.uvprojx` (Keil MDK5)<br>`slb_ota/gcc/Makefile` (GCC) |
+| Companion example | `example/ai-thinker-demo/slboot` (SLB bootloader) |
 
 ---
 
-## 二、GATT 服务
+## 1. Overview
 
-| # | 服务 | UUID | 说明 |
-|---|------|------|------|
-| 1 | Generic Access | GAP（`GGS_AddService`） | 设备名 / Appearance |
-| 2 | Generic Attribute | GATT（`GATTServApp_AddService`） | Service Changed |
-| 3 | **PPSP** | `0xFEB3` | 特征 `0xFED4` ~ `0xFED8`，OTA 数据通道 |
-| 4 | SimpleProfile | `0xFD50` | 特征 `0xFFF1` ~ `0xFFF6`（本示例用 `CHAR4` 功率、`CHAR5` reset、`CHAR6` 通知） |
+Based on the SDK's official `simpleBlePeripheral`, this example demonstrates **OTA upgrade based on SLB (Smart Low-power Bootloader)**:
 
-> - `DevInfo_AddService()` 被注释，**未注册 Device Information Service**。
-> - 工程中仍编译了 `components/profiles/ota_app/ota_app_service.c`，但 `ota_app_AddService()` 未被调用。
-> - ATT MTU 最大 **247**（工程 Define `MTU_SIZE=247`）。
+- The device advertises as a **peripheral** (single connection, `MAX_NUM_LL_CONN=1`);
+- With `PHY_OTA_ENABLE` enabled, the **PPSP service** (UUID `0xFEB3`) is registered in GATT, so a phone-side PPSP OTA tool can deliver firmware;
+- A PPSP reset callback is registered: after OTA completes and a reset command arrives, a **3-second** delay starts (`SLB_OTA_ENDED_EVT`), after which the device soft-resets;
+- After the reset, **slboot** checks the Flash exchange area, moves the new image into the running area and jumps to it.
 
----
+Compared with the original SDK example, AI-Thinker only changed OTA-integration code, all in `source/simpleBLEPeripheral.c`:
 
-## 三、设备名与广播
+| Location | Change |
+|----------|--------|
+| `SimpleBLEPeripheral_Init()` | `ota_app_AddService()` commented out and replaced with `ppsp_serv_add_serv(PPSP_SERV_CFGS_SERV_FEB3_MASK)` |
+| `SimpleBLEPeripheral_Init()` | Registers the reset callback via `ppsp_impl_reg_serv_appl()` |
+| New `ppsp_impl_reset_appCb()` | Starts the 3 s `SLB_OTA_ENDED_EVT` timer |
+| Event handling | When `SLB_OTA_ENDED_EVT` fires it calls `hal_system_soft_reset()` |
 
-- 设备名模板：`BUMBLE-XXXXXXXX`，其中 `XXXXXXXX` 在 `GAPROLE_STARTED` 时由本机 MAC 的后 4 字节填充；
-- 广播间隔：`advInt = 800`（单位 625µs，约 500ms）；
-- 广播在 `GAPROLE_STARTED` 后由 `SBP_RESET_ADV_EVT` 事件使能；
-- 低功耗：`CFG_SLEEP_MODE=PWR_MODE_SLEEP`。
+Everything else (advertising, connection parameters, SimpleProfile, etc.) keeps the original SDK defaults.
 
 ---
 
-## 四、Flash 分区
+## 2. GATT Services
 
-地址以 `scatter_load.sct` 为准（SLB 方案固定布局，**不要随意修改**）：
+| # | Service | UUID | Description |
+|---|---------|------|-------------|
+| 1 | Generic Access | GAP (`GGS_AddService`) | Device name / Appearance |
+| 2 | Generic Attribute | GATT (`GATTServApp_AddService`) | Service Changed |
+| 3 | **PPSP** | `0xFEB3` | Characteristics `0xFED4`–`0xFED8`, OTA data channel |
+| 4 | SimpleProfile | `0xFD50` | Characteristics `0xFFF1`–`0xFFF6` (this example uses `CHAR4` power, `CHAR5` reset, `CHAR6` notify) |
 
-| 区域 | 起始地址 | 大小 | 说明 |
-|------|----------|------|------|
-| `JUMP_TABLE` | `0x1FFF0000` | `0x400` | 跳转表 |
-| `GOLBAL_CONFIG` | `0x1FFF0400` | `0x400` | 全局配置 |
-| `ER_IROM1`（App） | `0x1FFF1838` | `0x0E7C8` | 应用主体 |
-| `ER_IROM2` | `0x1FFFC000` | `0x4000` | 附加区 |
-| `ER_ROM_XIP` | `0x11020000` | `0x20000` | XIP 代码段 |
-
-> 升级前请确认目标芯片容量、应用起始地址与 `slboot` 的分区完全一致；三者中任意一项
-> 不匹配，都会导致 slboot 搬移或跳转失败。
+> - `DevInfo_AddService()` is commented out: the Device Information Service is **not** registered.
+> - `components/profiles/ota_app/ota_app_service.c` is still compiled, but `ota_app_AddService()` is never called.
+> - Max ATT MTU is **247** (project define `MTU_SIZE=247`).
 
 ---
 
-## 五、编译
+## 3. Device Name and Advertising
+
+- Device-name template: `BUMBLE-XXXXXXXX`, where `XXXXXXXX` is filled at `GAPROLE_STARTED` from the last 4 bytes of the local MAC address;
+- Advertising interval: `advInt = 800` (625 µs units, about 500 ms);
+- Advertising is enabled by the `SBP_RESET_ADV_EVT` event after `GAPROLE_STARTED`;
+- Low power: `CFG_SLEEP_MODE=PWR_MODE_SLEEP`.
+
+---
+
+## 4. Flash Partitions
+
+Addresses follow `scatter_load.sct` (fixed SLB layout — **do not change casually**):
+
+| Region | Start | Size | Description |
+|--------|-------|------|-------------|
+| `JUMP_TABLE` | `0x1FFF0000` | `0x400` | Jump table |
+| `GOLBAL_CONFIG` | `0x1FFF0400` | `0x400` | Global configuration |
+| `ER_IROM1` (App) | `0x1FFF1838` | `0x0E7C8` | Application body |
+| `ER_IROM2` | `0x1FFFC000` | `0x4000` | Extra region |
+| `ER_ROM_XIP` | `0x11020000` | `0x20000` | XIP code section |
+
+> Before upgrading, make sure the target chip capacity, the application start address and the `slboot`
+> partitions all match. If any one of the three does not match, slboot's move or jump will fail.
+
+---
+
+## 5. Building
 
 ### Keil MDK5
 
-打开 `slb_ota.uvprojx`，编译输出：
+Open `slb_ota.uvprojx`; the build outputs:
 
 - `Objects/slb_ota.axf`
-- `Objects/slb_ota.hex`（工程 `CreateHexFile=1`）
-- `bin/slb_ota.hex`（fromelf 生成，`bin/` 目录由构建自动创建）
+- `Objects/slb_ota.hex` (project option `CreateHexFile=1`)
+- `bin/slb_ota.hex` (generated by fromelf; the `bin/` directory is created by the build)
 
 ### GCC
 
@@ -90,48 +95,48 @@ cd gcc
 make -j
 ```
 
-输出 `gcc/output/sbp.elf`、`sbp.bin`、`sbp.ihex`。
+Outputs `gcc/output/sbp.elf`, `sbp.bin`, `sbp.ihex`.
 
 ---
 
-## 六、烧录与升级流程
+## 6. Flashing and Upgrade Flow
 
-1. **首次烧录**：先烧 `slboot`，再烧本应用（使用 PHY62xx 下载工具，按 SLB 分区烧录）。
-2. **后续升级**：
+1. **First flash**: flash `slboot` first, then this application (with the PHY62xx download tool, following the SLB partitions).
+2. **Subsequent upgrades**:
    ```
-   手机 PPSP OTA 工具 ─► 连接设备 ─► 下发镜像
-   → 设备校验并写入交换区
-   → 手机下发 reset
-   → 设备 3s 后软复位
-   → slboot 检测到 "OTAF" 标记 → 搬移镜像 → 跳转新固件
+   Phone PPSP OTA tool ─► connect to the device ─► deliver the image
+   → the device validates it and writes it into the exchange area
+   → the phone sends a reset command
+   → the device soft-resets after 3 s
+   → slboot detects the "OTAF" flag → moves the image → jumps to the new firmware
    ```
-3. 也可以参考 `../../multiconn/ota.py` 的打包方式（CRC16 + 按 `0x4000` 切分）生成 OTA 镜像。
+3. You can also use the packing method from `../../multiconn/ota.py` (CRC16 + split at `0x4000`) to generate OTA images.
 
 ---
 
-## 七、目录结构
+## 7. Directory Structure
 
 ```
 slb_ota/
-├── main.c                     # 应用入口
+├── main.c                     # Application entry
 ├── source/
-│   ├── simpleBLEPeripheral.c/.h   # 应用主逻辑（含 PPSP OTA 接入改动）
-│   ├── SimpleBLEPeripheral_Main.c # 任务初始化
-│   ├── halPeripheral.c/.h         # 外设初始化
+│   ├── simpleBLEPeripheral.c/.h   # Main application logic (includes the PPSP OTA integration changes)
+│   ├── SimpleBLEPeripheral_Main.c # Task initialisation
+│   ├── halPeripheral.c/.h         # Peripheral initialisation
 │   ├── sbpProfile_ota.c/.h        # SimpleProfile
-│   └── OSAL_SimpleBLEPeripheral.c # OSAL 任务表
-├── slb_ota.uvprojx            # Keil 工程
-├── gcc/                       # GCC 构建（Makefile、sbp.ld）
-├── scatter_load.sct           # 内存布局
-├── ram.ini / ram_xip.ini      # 调试初始化脚本
-├── readme.txt                 # （原厂空文件，保留）
-└── RTE/Device/ARMCM0/         # 启动文件
+│   └── OSAL_SimpleBLEPeripheral.c # OSAL task table
+├── slb_ota.uvprojx            # Keil project
+├── gcc/                       # GCC build (Makefile, sbp.ld)
+├── scatter_load.sct           # Memory layout
+├── ram.ini / ram_xip.ini      # Debug initialisation scripts
+├── readme.txt                 # (Empty upstream file, kept)
+└── RTE/Device/ARMCM0/         # Startup files
 ```
 
 ---
 
-## 八、注意事项
+## 8. Notes
 
-- 本示例的 OTA 协议由 SDK 的 **PPSP 服务**实现，手机端需使用支持 PPSP 的升级工具，普通 BLE 串口工具无法完成升级。
-- 修改 `scatter_load.sct`、应用起始地址或分区大小时，必须同步修改 `slboot`，否则跳转 / 搬移会失败。
-- 如果只需要 UART 串口升级，请参考 `../multiconn` 的 `AT+UARTOTA` + `ota.py` 方案。
+- The OTA protocol in this example is implemented by the SDK's **PPSP service**; the phone side must use a PPSP-capable upgrade tool — an ordinary BLE serial terminal cannot complete the upgrade.
+- If you change `scatter_load.sct`, the application start address or the partition sizes, you must update `slboot` accordingly, otherwise the jump / move will fail.
+- If you only need a UART serial-port upgrade, see the `AT+UARTOTA` + `ota.py` approach in `../multiconn`.

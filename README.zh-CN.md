@@ -1,0 +1,131 @@
+<div align="center">
+
+# PHY62XX SDK V3.1.5（含 AI-Thinker 示例）
+
+</div>
+
+[![English](https://img.shields.io/badge/English-README-blue)](README.md)
+
+本仓库基于 Phyplus **PHY62XX_SDK_3.1.5**（适用 PHY6222 / PHY6252 / PB-03 模块），
+在保持原厂 SDK 源码完整的前提下，增加了 AI-Thinker 自研示例（`example/ai-thinker-demo/`）。
+
+- 原厂 SDK 版本：`PHY62XX_SDK_3.1.5`（见 [release_note.md](release_note.md)）
+- 上游基线标签：`sdk-v3.1.5-upstream`
+- 开发工具：Keil MDK5（ARMCC V5.06）+ GCC（`arm-none-eabi`）
+
+---
+
+## 一、目录结构
+
+```
+.
+├── components/            # 原厂 SDK 组件（驱动 / BLE 协议栈 / profile / 库）
+├── lib/                   # 原厂预编译库（ble_host.lib、rf.lib、mesh.lib 等）
+├── misc/                  # 链接脚本片段、ROM 符号表、jump table
+├── _bld_script/           # 原厂构建脚本
+├── example/
+│   ├── OTA/               # 原厂示例（保持原样）
+│   ├── PhyPlusPhy/
+│   ├── ble_central/
+│   ├── ble_mesh/
+│   ├── ble_multi/
+│   ├── ble_peripheral/
+│   ├── peripheral/
+│   └── ai-thinker-demo/   # ★ AI-Thinker 自研示例
+│       ├── multiconn/     # BLE 主从一体多连接 + AT + 透传 + Xmodem 升级
+│       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
+│       └── slboot/        # SLB OTA bootloader
+├── scripts/               # 仓库维护脚本
+├── README.md              # 英文版（默认）
+├── README.zh-CN.md        # 中文版
+└── release_note.md
+```
+
+> **约定**：`components/`、`lib/`、`misc/` 以及 `example/` 下的原厂目录视为**只读**，
+> AI-Thinker 代码只放在 `example/ai-thinker-demo/` 内。这样可以随时与上游 SDK 做 diff 并平滑升级。
+
+---
+
+## 二、示例列表
+
+| 示例 | 路径 | 说明 | 文档 |
+|------|------|------|------|
+| **multiconn** | `example/ai-thinker-demo/multiconn` | 单芯片 BLE 主从一体（可同时 1 从机 + 1 主机），内置 AT 命令框架、BLE-UART 透传、UART Xmodem 固件升级、调试探针 | [README](example/ai-thinker-demo/multiconn/README.zh-CN.md) |
+| **slb_ota** | `example/ai-thinker-demo/slb_ota` | 基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 PPSP 服务接收固件 | [README](example/ai-thinker-demo/slb_ota/README.zh-CN.md) |
+| **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader，检查交换区并搬移/跳转新固件 | [README](example/ai-thinker-demo/slboot/README.zh-CN.md) |
+
+> 各示例的用途与相互关系见 [example/ai-thinker-demo/README.zh-CN.md](example/ai-thinker-demo/README.zh-CN.md)。
+
+> **目录深度约定**：`example/ai-thinker-demo/<demo>` 与 `example/ble_*/*` 同为 3 层，
+> 工程文件里的 `..\..\..\components\...` 等相对路径可直接复用。
+> **请勿**再向下嵌套（如 `example/ai-thinker-demo/slb_ota/app`），否则相对路径全部失效。
+
+---
+
+## 三、构建
+
+### 3.1 Keil MDK5
+
+1. 安装 Keil MDK5、ARMCC V5.06（ARM Compiler 5）及 `ARM.CMSIS.5.8.0` Pack
+2. 打开对应工程：
+
+   | 示例 | 工程文件 |
+   |------|----------|
+   | multiconn | `example/ai-thinker-demo/multiconn/multiconn.uvprojx` |
+   | slb_ota | `example/ai-thinker-demo/slb_ota/slb_ota.uvprojx` |
+   | slboot | `example/ai-thinker-demo/slboot/slboot.uvprojx` |
+
+3. 编译输出到各工程的 `Objects/`、`Listings/`（已被 `.gitignore` 忽略，请勿提交）
+
+> 本仓库的**自研示例**不提供 `.uvoptx` / `.uvguix.*`（个人调试配置，Keil 首次打开会自动生成）；
+> 原厂示例中个别目录可能自带 `.uvoptx`，保持上游原样。
+
+### 3.2 GCC
+
+当前提供 `gcc/Makefile` 的自研示例：
+
+| 示例 | 命令 |
+|------|------|
+| slb_ota | `cd example/ai-thinker-demo/slb_ota/gcc && make -j` |
+| slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
+
+需要 `arm-none-eabi-gcc` 工具链。`multiconn` 目前仅提供 Keil 工程。
+
+---
+
+## 四、与上游 SDK 同步
+
+```bash
+# 1) 从当前 main 拉出导入分支（保留 .gitignore 等仓库维护提交）
+git switch -c upstream/v3.1.6 main
+# ... 用新 SDK 覆盖 components/ lib/ misc/ 并提交 ...
+
+# 2) 合入主干（自研代码全在 example/ai-thinker-demo/ 下，不会冲突）
+git switch main
+git merge upstream/v3.1.6
+
+# 3) 校验 SDK 核心未被本地改动
+./scripts/check-sdk-pristine.sh sdk-v3.1.5-upstream
+```
+
+> 首次推送时记得把基线标签一起推上去：`git push origin sdk-v3.1.5-upstream`。
+
+---
+
+## 五、提交约定
+
+- 不要提交构建产物：`Objects/`、`Listings/`、`*.axf`、`*.htm`、`*.lnp`、`*.dep`、
+  `*.uvguix.*`、`*.hex16`（`.gitignore` 已覆盖）
+- 各 OTA 示例工程 `bin/` 目录下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER`、
+  `OTA_SECTOR` 等是 **OTA 示例依赖的预编译组件，不属于构建产物**，请勿删除或忽略
+  （如 `example/ai-thinker-demo/slboot/bin/`、`example/OTA/OTA_internal_flash/bin/`）
+- 新增业务代码请放在各示例的 `source/user_define/` 下，避免修改 SDK profile 源码
+- 新增示例请放在 `example/ai-thinker-demo/<demo>/`，并保持 3 层深度
+
+---
+
+## 六、许可证
+
+原厂 SDK、`lib/*.lib`、`components/ethermind/`（第三方 mesh 库）、
+`components/libraries/tinycrypt-0.2.8/` 等均遵循其各自的授权条款，
+公开分发前请确认已获得相应授权。详见各目录内的 LICENSE / 版权声明。
