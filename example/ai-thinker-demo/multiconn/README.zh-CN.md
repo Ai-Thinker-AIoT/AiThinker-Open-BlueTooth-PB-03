@@ -38,7 +38,7 @@
 
 - **AT 命令框架**：AT 串口查询 / 控制 / 固件升级；
 - **应用事件层**：BLE 连接 / 断开事件通过发布-订阅解耦上报；
-- **BLE 串口透传服务（Service 5）**：类似 HM-10 的 BLE-UART；
+- **BLE 串口透传服务**：类似 HM-10 的 BLE-UART；
 - **透明传输模式**（`AT+RAW`）：下行数据走 UART TX **DMA 环形缓冲**，降低 CPU/ISR 压力；
 - **UART Xmodem 固件升级**：用户代码仅做桥接，复用 SDK 的 `xmodem_service`；
 - **LE 2M PHY 请求**（`user_ble_phy.c`）；
@@ -82,7 +82,7 @@
 | 3 | MultiProfile | `components/profiles/multiRole/multiRoleProfile.c` | Char1：`6E400002-B5A3-F393-E0A9-E50E24DC4179`，**Write**<br>Char2：`6E400003-B5A3-F393-E0A9-E50E24DC4179`，**Read + Notify** |
 | 4 | BLE UART Vendor Service | `55535343-FE7D-4AE5-8FA9-9FAFD205E455` | Char1 `49535343-8841-43F4-A8D4-ECBE34729BB3`：Write + WriteWithoutResp（RX）<br>Char2 `49535343-1E4D-4BD9-BA61-23C647249616`：Read + Notify（TX） |
 
-> **注意（与旧版 README 的差异）**
+> **注意事项**
 >
 > - 本示例**没有注册 Device Information Service**，也**没有注册 OTA App 服务**（工程未定义
 >   `PHY_OTA_ENABLE`，`ota_app_AddService()` 被编译掉）。
@@ -177,7 +177,7 @@ multiconn/
 │       ├── user_at.c/.h          #   AT 框架：解析/分发/响应，不含具体命令
 │       ├── user_at_cmd.c/.h      #   AT 具体命令、+EVENT/+DATA 上报、透明传输、+STAT
 │       ├── app_event.c/.h        #   BLE 事件发布-订阅薄层（multi_role → AT 解耦）
-│       ├── uart_service.c/.h     #   从机 BLE-UART 服务（Service 5）
+│       ├── uart_service.c/.h     #   从机 BLE-UART 服务
 │       ├── user_xmodem.c/.h      #   UART Xmodem 升级桥（转 OSAL 任务调 xmodem_service）
 │       ├── user_uart_dma.c/.h    #   透明模式 UART TX DMA 环形缓冲
 │       ├── user_ble_phy.c/.h     #   LE 2M PHY 使能与建链后请求
@@ -188,7 +188,7 @@ multiconn/
 ├── multiconn.uvprojx             # Keil 工程
 ├── ram.ini / scatter_load.sct    # 内存布局
 ├── ota.py                        # Xmodem 升级工具（打包 + 发送）
-└── ota.bin                       # 示例 OTA 镜像
+└── ota.bin                       # 预置示例 OTA 镜像（可直接用于测试 `ota.py send`）
 ```
 
 **架构关系（数据流简图）**
@@ -266,7 +266,7 @@ python ota.py flash <app.hex> -p <COM口> [-o 输出.bin] [--at-baud ...] [--dat
 
 | 需求             | 修改位置 |
 |------------------|----------|
-| 改容量 / 角色数  | `components/profiles/multiRole/multi.h`（`MAX_CONNECTION_NUM` / `MAX_CONNECTION_SLAVE_NUM`），并同步工程 Define `MAX_NUM_LL_CONN` |
+| 改容量 / 角色数  | 在工程 Define 加 `SBCMC_ENABLE=1` 可无侵入切到 8 主 / 0 从；如需自定义角色数，须改 `components/profiles/multiRole/multi.h`（`MAX_CONNECTION_NUM` / `MAX_CONNECTION_SLAVE_NUM`，注意会改动上游 `components/` 并触发 `check-sdk-pristine.sh` 告警），并同步更新工程 Define `MAX_NUM_LL_CONN` |
 | 改串口 / 波特率  | `source/user_define/user_serial.h` |
 | 改设备名 / 广播名 | `multi_role.c` 的 `multiRoleAPP_AdvInit()`（`simpleBLEDeviceName`）与 `multiRole_setup_adv_scanRspData()`（`gapMultiRole_ScanRspData[]`） |
 | 改主机目标地址   | `multi_role.c` 的 `multiRoleAPP_ScIn_Init()`，`addr[]`（LSB-first） |

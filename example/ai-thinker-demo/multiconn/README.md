@@ -38,7 +38,7 @@ All new user code lives under `source/user_define`, organised for **low coupling
 
 - **AT command framework**: AT UART query / control / firmware upgrade;
 - **Application event layer**: BLE connect / disconnect events are reported through a publish-subscribe layer;
-- **BLE transparent UART service (Service 5)**: an HM-10-like BLE-UART;
+- **BLE transparent UART service**: an HM-10-like BLE-UART;
 - **Transparent mode** (`AT+RAW`): downlink data goes through a **UART TX DMA ring buffer**, reducing CPU/ISR load;
 - **UART Xmodem firmware upgrade**: user code only bridges to the SDK's `xmodem_service`;
 - **LE 2M PHY request** (`user_ble_phy.c`);
@@ -82,7 +82,7 @@ Services actually registered (`SimpleBLEPeripheral_Init` equivalent flow in `mul
 | 3 | MultiProfile | `components/profiles/multiRole/multiRoleProfile.c` | Char1: `6E400002-B5A3-F393-E0A9-E50E24DC4179`, **Write**<br>Char2: `6E400003-B5A3-F393-E0A9-E50E24DC4179`, **Read + Notify** |
 | 4 | BLE UART Vendor Service | `55535343-FE7D-4AE5-8FA9-9FAFD205E455` | Char1 `49535343-8841-43F4-A8D4-ECBE34729BB3`: Write + WriteWithoutResp (RX)<br>Char2 `49535343-1E4D-4BD9-BA61-23C647249616`: Read + Notify (TX) |
 
-> **Caveats (differences from the older README)**
+> **Notes**
 >
 > - This example **does not register the Device Information Service**, nor an OTA App service (`PHY_OTA_ENABLE` is not defined in the project, so `ota_app_AddService()` is compiled out).
 > - The MultiProfile service UUID is written **big-endian** in `multiRoleProfile.c`
@@ -176,7 +176,7 @@ multiconn/
 │       ├── user_at.c/.h          #   AT framework: parse/dispatch/respond, no concrete commands
 │       ├── user_at_cmd.c/.h      #   Concrete AT commands, +EVENT/+DATA reports, transparent mode, +STAT
 │       ├── app_event.c/.h        #   Thin BLE event publish-subscribe layer (multi_role → AT decoupling)
-│       ├── uart_service.c/.h     #   Peripheral BLE-UART service (Service 5)
+│       ├── uart_service.c/.h     #   Peripheral BLE-UART service
 │       ├── user_xmodem.c/.h      #   UART Xmodem upgrade bridge (runs xmodem_service from an OSAL task)
 │       ├── user_uart_dma.c/.h    #   Transparent-mode UART TX DMA ring buffer
 │       ├── user_ble_phy.c/.h     #   LE 2M PHY enable and post-connection request
@@ -187,7 +187,7 @@ multiconn/
 ├── multiconn.uvprojx             # Keil project
 ├── ram.ini / scatter_load.sct    # Memory layout
 ├── ota.py                        # Xmodem upgrade tool (pack + send)
-└── ota.bin                       # Sample OTA image
+└── ota.bin                       # Pre-packed sample OTA image (for testing `ota.py send`)
 ```
 
 **Architecture (data-flow sketch)**
@@ -265,7 +265,7 @@ python ota.py flash <app.hex> -p <COM port> [-o output.bin] [--at-baud ...] [--d
 
 | Task | Where to change |
 |------|-----------------|
-| Change capacities / role counts | `components/profiles/multiRole/multi.h` (`MAX_CONNECTION_NUM` / `MAX_CONNECTION_SLAVE_NUM`), and update the project define `MAX_NUM_LL_CONN` accordingly |
+| Change capacities / role counts | Define `SBCMC_ENABLE=1` in project Defines to switch to 8 central / 0 peripheral without touching `components/`; custom counts require editing `components/profiles/multiRole/multi.h` (`MAX_CONNECTION_NUM` / `MAX_CONNECTION_SLAVE_NUM`) — note this modifies upstream `components/` (flagged by `check-sdk-pristine.sh`) — and updating the project define `MAX_NUM_LL_CONN` accordingly |
 | Change UART pins / baud rate | `source/user_define/user_serial.h` |
 | Change device / advertising name | `multi_role.c`: `multiRoleAPP_AdvInit()` (`simpleBLEDeviceName`) and `multiRole_setup_adv_scanRspData()` (`gapMultiRole_ScanRspData[]`) |
 | Change the central target address | `multi_role.c`: `multiRoleAPP_ScIn_Init()`, `addr[]` (LSB-first) |

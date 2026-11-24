@@ -41,8 +41,9 @@
 └── release_note.md
 ```
 
-> **约定**：`components/`、`lib/`、`misc/` 以及 `example/` 下的原厂目录视为**只读**，
-> AI-Thinker 代码只放在 `example/ai-thinker-demo/` 内。这样可以随时与上游 SDK 做 diff 并平滑升级。
+> **约定**：`components/`、`lib/`、`misc/`、`_bld_script/` 以及 `example/` 下的原厂目录视为**只读**
+> （仅清理了原厂遗留的编译产物与压缩包），AI-Thinker 代码只放在 `example/ai-thinker-demo/` 内。
+> 这样可以随时与上游 SDK 做 diff 并平滑升级。
 
 ---
 
@@ -90,6 +91,7 @@
 | slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
 
 需要 `arm-none-eabi-gcc` 工具链。`multiconn` 目前仅提供 Keil 工程。
+`slb_ota` 的 GCC 与 Keil 编译宏差异见 [slb_ota/README.zh-CN.md](example/ai-thinker-demo/slb_ota/README.zh-CN.md#五编译)。
 
 ---
 
@@ -98,17 +100,18 @@
 ```bash
 # 1) 从当前 main 拉出导入分支（保留 .gitignore 等仓库维护提交）
 git switch -c upstream/v3.1.6 main
-# ... 用新 SDK 覆盖 components/ lib/ misc/ 并提交 ...
+# ... 用新 SDK 覆盖 components/ lib/ misc/ _bld_script/、原厂 example/ 目录及 release_note.md 并提交 ...
+git tag sdk-v3.1.6-upstream
 
 # 2) 合入主干（自研代码全在 example/ai-thinker-demo/ 下，不会冲突）
 git switch main
 git merge upstream/v3.1.6
 
-# 3) 校验 SDK 核心未被本地改动
-./scripts/check-sdk-pristine.sh sdk-v3.1.5-upstream
+# 3) 校验 SDK 核心（components/、lib/、misc/）相对新基线未被本地改动
+./scripts/check-sdk-pristine.sh sdk-v3.1.6-upstream
 ```
 
-> 首次推送时记得把基线标签一起推上去：`git push origin sdk-v3.1.5-upstream`。
+> 仓库维护者首次推送时记得把基线标签一起推上去（`git push origin sdk-v3.1.5-upstream`，升级后推送新标签）。
 
 ---
 
@@ -116,9 +119,10 @@ git merge upstream/v3.1.6
 
 - 不要提交构建产物：`Objects/`、`Listings/`、`*.axf`、`*.htm`、`*.lnp`、`*.dep`、
   `*.uvguix.*`、`*.hex16`（`.gitignore` 已覆盖）
-- 各 OTA 示例工程 `bin/` 目录下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER`、
-  `OTA_SECTOR` 等是 **OTA 示例依赖的预编译组件，不属于构建产物**，请勿删除或忽略
-  （如 `example/ai-thinker-demo/slboot/bin/`、`example/OTA/OTA_internal_flash/bin/`）
+- 各 OTA bootloader 工程 `bin/` 目录下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER`、
+  `OTA_SECTOR`（如 `example/ai-thinker-demo/slboot/bin/`、`example/OTA/OTA_internal_flash/bin/`）
+  是 **Keil `fromelf --bin` 导出的分段产物**（沿袭原厂随仓保留，供直接烧录/合并镜像参考；
+  重新编译对应工程时会被覆盖），请勿删除或将 `bin/` 加入 `.gitignore`
 - 新增业务代码请放在各示例的 `source/user_define/` 下，避免修改 SDK profile 源码
 - 新增示例请放在 `example/ai-thinker-demo/<demo>/`，并保持 3 层深度
 

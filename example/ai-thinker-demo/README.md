@@ -45,4 +45,4 @@ slb_ota   ──PPSP OTA─────────┘
 - Keep each demo at `example/ai-thinker-demo/<demo>/` (3 levels); do not nest deeper, or the relative paths (`..\..\..\components\...`) in the project files break.
 - Put new application code under each demo's `source/user_define/`; do not modify SDK sources under `components/`.
 - Build outputs (`Objects/`, `Listings/`, ...) are ignored by `.gitignore`; see the root README for the full list.
-- The prebuilt files under each OTA demo's `bin/` (`ER_ROM_CODE`, `JUMP_TABLE`, `OTA_APP_LOADER`, `OTA_SECTOR`) are **not** build artifacts — do not delete or ignore them.
+- The files under `slboot/bin/` (`ER_ROM_CODE`, `JUMP_TABLE`, `OTA_APP_LOADER`, `OTA_SECTOR`) are segmented `fromelf --bin` outputs retained in the repository (matching upstream) for direct flashing / image merging and are overwritten when `slboot` is rebuilt — do not delete them or ignore `bin/`.

@@ -41,7 +41,8 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 └── release_note.md
 ```
 
-> **Convention**: `components/`, `lib/`, `misc/` and the upstream directories under `example/` are treated as **read-only**.
+> **Convention**: `components/`, `lib/`, `misc/`, `_bld_script/` and the upstream directories under `example/` are treated as **read-only**
+> (only leftover upstream build artifacts and archives were cleaned up).
 > AI-Thinker code lives only in `example/ai-thinker-demo/`, so the tree can be diffed against upstream and upgraded smoothly.
 
 ---
@@ -90,6 +91,7 @@ AI-Thinker examples that provide a `gcc/Makefile`:
 | slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
 
 Requires the `arm-none-eabi-gcc` toolchain. `multiconn` currently only provides a Keil project.
+For differences between the GCC and Keil configurations of `slb_ota`, see [slb_ota/README.md](example/ai-thinker-demo/slb_ota/README.md#5-building).
 
 ---
 
@@ -98,17 +100,18 @@ Requires the `arm-none-eabi-gcc` toolchain. `multiconn` currently only provides 
 ```bash
 # 1) Branch from the current main to import the new SDK (keeps repo maintenance commits such as .gitignore)
 git switch -c upstream/v3.1.6 main
-# ... overwrite components/ lib/ misc/ with the new SDK and commit ...
+# ... overwrite components/ lib/ misc/ _bld_script/ upstream example/ dirs and release_note.md, then commit ...
+git tag sdk-v3.1.6-upstream
 
 # 2) Merge into the mainline (all AI-Thinker code lives under example/ai-thinker-demo/, so there are no conflicts)
 git switch main
 git merge upstream/v3.1.6
 
-# 3) Verify that the SDK core is untouched
-./scripts/check-sdk-pristine.sh sdk-v3.1.5-upstream
+# 3) Verify that the SDK core (components/, lib/, misc/) is untouched relative to the baseline tag
+./scripts/check-sdk-pristine.sh sdk-v3.1.6-upstream
 ```
 
-> Remember to push the baseline tag on the first push: `git push origin sdk-v3.1.5-upstream`.
+> Maintainers: remember to push the baseline tag on the first push (`git push origin sdk-v3.1.5-upstream`, or the new tag after an upgrade).
 
 ---
 
@@ -116,9 +119,10 @@ git merge upstream/v3.1.6
 
 - Do not commit build artifacts: `Objects/`, `Listings/`, `*.axf`, `*.htm`, `*.lnp`, `*.dep`,
   `*.uvguix.*`, `*.hex16` (already covered by `.gitignore`)
-- `ER_ROM_CODE`, `JUMP_TABLE`, `OTA_APP_LOADER`, `OTA_SECTOR` under each OTA example's `bin/` directory
-  are **prebuilt components required by the OTA examples, not build artifacts** — do not delete or ignore them
-  (e.g. `example/ai-thinker-demo/slboot/bin/`, `example/OTA/OTA_internal_flash/bin/`)
+- `ER_ROM_CODE`, `JUMP_TABLE`, `OTA_APP_LOADER`, `OTA_SECTOR` under each OTA bootloader's `bin/` directory
+  (e.g. `example/ai-thinker-demo/slboot/bin/`, `example/OTA/OTA_internal_flash/bin/`) are **segmented `fromelf --bin`
+  outputs retained in the repository** (matching upstream) for direct flashing / image merging; they are overwritten
+  whenever the bootloader is rebuilt — do not delete them or ignore `bin/` in `.gitignore`
 - Put new application code under each example's `source/user_define/`; avoid modifying SDK profile sources
 - Add new examples under `example/ai-thinker-demo/<demo>/` and keep the 3-level depth
 

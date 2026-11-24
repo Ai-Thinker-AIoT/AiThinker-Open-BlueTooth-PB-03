@@ -55,26 +55,26 @@
 
 ## 三、设备名与广播
 
-- 设备名模板：`BUMBLE-XXXXXXXX`，其中 `XXXXXXXX` 在 `GAPROLE_STARTED` 时由本机 MAC 的后 4 字节填充；
+- 设备名模板：`BUMBLE- -XXXXXXXX`，其中 `XXXXXXXX` 在 `GAPROLE_STARTED` 时由本机 MAC 的后 4 字节填充（`simpleBLEPeripheral.c` 中初值为 `"BUMBLE- -FFFFFF "`，从下标 9 覆盖 8 字节）；
 - 广播间隔：`advInt = 800`（单位 625µs，约 500ms）；
 - 广播在 `GAPROLE_STARTED` 后由 `SBP_RESET_ADV_EVT` 事件使能；
-- 低功耗：`CFG_SLEEP_MODE=PWR_MODE_SLEEP`。
+- 低功耗（Keil 工程）：`CFG_SLEEP_MODE=PWR_MODE_SLEEP`（注：GCC 构建默认继承 `components/gcc/components.cflags` 中的 `PWR_MODE_NO_SLEEP`）。
 
 ---
 
-## 四、Flash 分区
+## 四、内存与 Flash 分区布局
 
 地址以 `scatter_load.sct` 为准（SLB 方案固定布局，**不要随意修改**）：
 
-| 区域 | 起始地址 | 大小 | 说明 |
-|------|----------|------|------|
-| `JUMP_TABLE` | `0x1FFF0000` | `0x400` | 跳转表 |
-| `GOLBAL_CONFIG` | `0x1FFF0400` | `0x400` | 全局配置 |
-| `ER_IROM1`（App） | `0x1FFF1838` | `0x0E7C8` | 应用主体 |
-| `ER_IROM2` | `0x1FFFC000` | `0x4000` | 附加区 |
-| `ER_ROM_XIP` | `0x11020000` | `0x20000` | XIP 代码段 |
+| 区域 | 介质 | 起始地址 | 大小 | 说明 |
+|------|------|----------|------|------|
+| `JUMP_TABLE` | SRAM | `0x1FFF0000` | `0x400` | 跳转表 |
+| `GOLBAL_CONFIG` | SRAM | `0x1FFF0400` | `0x400` | 全局配置（原厂 `.sct` 原始拼写） |
+| `ER_IROM1`（App） | SRAM | `0x1FFF1838` | `0x0E7C8` | 应用主体 |
+| `ER_IROM2` | SRAM | `0x1FFFC000` | `0x4000` | 附加区 |
+| `ER_ROM_XIP` | Flash XIP | `0x11020000` | `0x20000` | XIP 代码段 |
 
-> 升级前请确认目标芯片容量、应用起始地址与 `slboot` 的分区完全一致；三者中任意一项
+> 升级前请确认目标芯片容量、应用起始地址与 `slboot` 的布局完全一致；三者中任意一项
 > 不匹配，都会导致 slboot 搬移或跳转失败。
 
 ---
@@ -87,7 +87,8 @@
 
 - `Objects/slb_ota.axf`
 - `Objects/slb_ota.hex`（工程 `CreateHexFile=1`）
-- `bin/slb_ota.hex`（fromelf 生成，`bin/` 目录由构建自动创建）
+- `bin/slb_ota.hex`（`fromelf --i32combined` 生成，`bin/` 目录由构建自动创建）
+- `slb_ota.asm`（`fromelf` 生成的反汇编文件，位于工程根目录）
 
 ### GCC
 
@@ -97,6 +98,11 @@ make -j
 ```
 
 输出 `gcc/output/sbp.elf`、`sbp.bin`、`sbp.ihex`。
+
+> **注意（Keil 与 GCC 宏配置差异）**：当前 `gcc/Makefile` 定义的是 `-DPHY_SLB_OTA_ENABLE=1`，
+> 未定义 `-DPHY_OTA_ENABLE`，而 `source/simpleBLEPeripheral.c` 中 PPSP 服务注册受 `#ifdef PHY_OTA_ENABLE`
+> 控制；此外 `components/gcc/components.cflags` 默认使用 `PWR_MODE_NO_SLEEP`。如需用 GCC 构建完整
+> PPSP OTA 示例，请补充 `-DPHY_OTA_ENABLE`（并按需调整 `CFG_SLEEP_MODE`），或优先使用 Keil 工程。
 
 ---
 
@@ -111,7 +117,7 @@ make -j
    → 设备 3s 后软复位
    → slboot 检测到 "OTAF" 标记 → 搬移镜像 → 跳转新固件
    ```
-3. 也可以参考 `../../multiconn/ota.py` 的打包方式（CRC16 + 按 `0x4000` 切分）生成 OTA 镜像。
+3. 也可以参考 `../multiconn/ota.py` 的打包方式（CRC16 + 按 `0x4000` 切分）生成 OTA 镜像。
 
 ---
 
