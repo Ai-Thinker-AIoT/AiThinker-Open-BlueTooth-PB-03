@@ -16,8 +16,8 @@
 1. [Generic Access](#service-1)
 2. [Generic Attribute](#service-2)
 3. [Device Information](#service-3)
-4. [Unknown Vendor UUID](#service-4)
-5. [Unknown Vendor UUID](#service-5)
+4. [OTA Service (PhyPlus)](#service-4)
+5. [AI-Thinker BLE UART Service](#service-5)
 
 ---
 
@@ -93,24 +93,24 @@
 
 ---
 
-## Service 4: Unknown Vendor UUID {#service-4}
+## Service 4: OTA Service (PhyPlus) {#service-4}
 
 | Property         | Value |
 |------------------|-------|
 | **UUID**         | `5833ff01-9b8b-5191-6142-22a4536ef123` |
-| **Name**         | Unknown Vendor UUID |
+| **Name**         | OTA Service (PhyPlus) |
 | **Characteristics** | 2 |
 
 ### Characteristics
 
 | # | UUID | Name | Properties | Value (Hex) | Value (ASCII) | Descriptors |
 |---|------|------|------------|-------------|---------------|-------------|
-| 1 | `5833ff02-9b8b-5191-6142-22a4536ef123` | Unknown Vendor UUID | Write | `[empty]` | - | 0 |
-| 2 | `5833ff03-9b8b-5191-6142-22a4536ef123` | Unknown Vendor UUID | Notify | `[empty]` | - | 1 |
+| 1 | `5833ff02-9b8b-5191-6142-22a4536ef123` | OTA Command | Write | `[empty]` | - | 0 |
+| 2 | `5833ff03-9b8b-5191-6142-22a4536ef123` | OTA Response | Notify | `[empty]` | - | 1 |
 
 ### Descriptors
 
-**Characteristic 2:** Unknown Vendor UUID
+**Characteristic 2:** OTA Response
 
 | # | UUID | Name | Value (Hex) |
 |---|------|------|-------------|
@@ -120,30 +120,43 @@
 
 ---
 
-## Service 5: Unknown Vendor UUID {#service-5}
+## Service 5: AI-Thinker BLE UART Service {#service-5}
 
 | Property         | Value |
 |------------------|-------|
 | **UUID**         | `55535343-fe7d-4ae5-8fa9-9fafd205e455` |
-| **Name**         | Unknown Vendor UUID |
+| **Name**         | AI-Thinker BLE UART Service |
 | **Characteristics** | 2 |
 
 ### Characteristics
 
 | # | UUID | Name | Properties | Value (Hex) | Value (ASCII) | Descriptors |
 |---|------|------|------------|-------------|---------------|-------------|
-| 1 | `49535343-8841-43f4-a8d4-ecbe34729bb3` | Unknown Vendor UUID | WriteWithoutResp, Write | `[empty]` | - | 0 |
-| 2 | `49535343-1e4d-4bd9-ba61-23c647249616` | Unknown Vendor UUID | Read, Notify | `[empty]` | - | 1 |
+| 1 | `49535343-8841-43f4-a8d4-ecbe34729bb3` | UART RX (peer → device) | WriteWithoutResp, Write | `[empty]` | - | 0 |
+| 2 | `49535343-1e4d-4bd9-ba61-23c647249616` | UART TX (device → peer) | Read, Notify | `[empty]` | - | 1 |
 
 ### Descriptors
 
-**Characteristic 2:** Unknown Vendor UUID
+**Characteristic 2:** UART TX (device → peer)
 
 | # | UUID | Name | Value (Hex) |
 |---|------|------|-------------|
 | 1 | `00002902-0000-1000-8000-00805f9b34fb` | Client Characteristic Configuration | `00 00` |
 
 [Back to TOC ▲](#table-of-contents)
+
+---
+
+## Service Notes
+
+| Service | Source | Notes |
+|---------|--------|-------|
+| Service 4 — OTA Service (PhyPlus) | `components/profiles/ota_app/ota_app_service.c` | 原厂 OTA 服务；仅在固件启用 `PHY_OTA_ENABLE` 时注册。Char1（OTA Command）接收升级命令，Char2（OTA Response）以 Notify 返回结果。 |
+| Service 5 — AI-Thinker BLE UART Service | `source/user_define/uart_service.c` | 安信可 BLE 串口透传服务。Char1（UART RX）由手机写入，数据经 `UartService_RegisterRxCB()` 交给 AT/透传层；Char2（UART TX）由设备 Notify 给手机。Char2 的 User Description 在固件中为 `TX Data`。 |
+
+> **Firmware note**: 本报告包含 GAP、GATT、Device Information、OTA 和 AI-Thinker BLE UART 共 5 个服务，
+> 但**不包含**当前 `multiconn` 工程注册的 MultiProfile 服务（`6E400001-B5A3-F393-E0A9-E50E24DC4179`）。
+> 作为 `multiconn` 的规格说明使用前，请确认抓包对应的固件版本。
 
 ---
 

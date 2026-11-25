@@ -17,6 +17,7 @@ application code and demos are kept here so the tree can be diffed against upstr
 | Demo | Type | Purpose | Toolchain | Docs |
 |------|------|---------|-----------|------|
 | **multiconn** | Application | Single-chip BLE **dual role** (1 peripheral + 1 central at the same time). Includes an AT command framework, BLE-UART transparent service, transparent mode (`AT+RAW`), UART Xmodem firmware upgrade and a debug probe. | Keil MDK5 | [README](multiconn/README.md) |
+| **low_power_adv** | Application | **Low-power advertising** demo based on `simpleBlePeripheral`. Sleeps between advertising/connection events; the `MOD_USR1` low-power switch is controlled over BLE by writing `07 00` / `07 01` to SimpleProfile CHAR5. Includes AI-Thinker DevInfo and PhyPlus OTA services. | Keil MDK5 | [README](low_power_adv/README.md) |
 | **slb_ota** | Application | OTA application based on **SLB (Smart Low-power Bootloader)**. Receives firmware over the **PPSP** service (`0xFEB3`) and soft-resets into the bootloader, which applies the image. | Keil MDK5 + GCC | [README](slb_ota/README.md) |
 | **slboot** | Bootloader | SLB OTA **bootloader** derived from the vendor example: checks the Flash exchange area, moves the new image and jumps to it. Required by the OTA flow of both applications above. | Keil MDK5 + GCC | [README](slboot/README.md) |
 
@@ -28,6 +29,7 @@ multiconn ──UART Xmodem OTA──┐
 slb_ota   ──PPSP OTA─────────┘
 ```
 
+- `low_power_adv` is a **standalone application**; it does not depend on `slboot` and is not part of the OTA flow below.
 - `multiconn` and `slb_ota` are **applications**; `slboot` is the **bootloader** they boot through.
 - Both applications write the new image into the SLB exchange area and set the `"OTAF"` flag, then soft-reset; `slboot` performs the move on the next boot.
 - First-time flashing always needs `slboot` plus the application (see each demo's README for the partition layout).
@@ -37,6 +39,7 @@ slb_ota   ──PPSP OTA─────────┘
 | If you want to... | Start with |
 |-------------------|------------|
 | Run a single chip as both BLE peripheral and central, with AT commands and transparent UART | `multiconn` |
+| Demonstrate low-power advertising/sleep and a software low-power switch | `low_power_adv` |
 | Add BLE OTA (PPSP) to a peripheral application | `slb_ota` (+ `slboot`) |
 | Understand or modify the SLB boot / upgrade logic | `slboot` |
 

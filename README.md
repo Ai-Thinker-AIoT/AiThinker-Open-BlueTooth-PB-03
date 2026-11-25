@@ -33,6 +33,7 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 │   ├── peripheral/
 │   └── ai-thinker-demo/   # ★ AI-Thinker examples
 │       ├── multiconn/     # BLE dual role (peripheral + central) + AT + transparent UART + Xmodem OTA
+│       ├── low_power_adv/ # Low-power advertising + MOD_USR1 software switch
 │       ├── slb_ota/       # SLB OTA application example (works with slboot)
 │       └── slboot/        # SLB OTA bootloader
 ├── scripts/               # Repository maintenance scripts
@@ -53,6 +54,7 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 | Example | Path | Description | Docs |
 |---------|------|-------------|------|
 | **multiconn** | `example/ai-thinker-demo/multiconn` | Single-chip BLE dual role (1 peripheral + 1 central at the same time); built-in AT command framework, BLE-UART transparent service, UART Xmodem firmware upgrade, debug probe | [README](example/ai-thinker-demo/multiconn/README.md) |
+| **low_power_adv** | `example/ai-thinker-demo/low_power_adv` | Low-power advertising demo: sleeps between advertising/connection events; the `MOD_USR1` switch is controlled over BLE via CHAR5; includes AI-Thinker DevInfo and PhyPlus OTA services | [README](example/ai-thinker-demo/low_power_adv/README.md) |
 | **slb_ota** | `example/ai-thinker-demo/slb_ota` | OTA application example based on SLB (Smart Low-power Bootloader); receives firmware over the PPSP service | [README](example/ai-thinker-demo/slb_ota/README.md) |
 | **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader; checks the exchange area and moves/jumps to the new firmware | [README](example/ai-thinker-demo/slboot/README.md) |
 
@@ -74,6 +76,7 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
    | Example | Project file |
    |---------|--------------|
    | multiconn | `example/ai-thinker-demo/multiconn/multiconn.uvprojx` |
+   | low_power_adv | `example/ai-thinker-demo/low_power_adv/low_power_adv.uvprojx` |
    | slb_ota | `example/ai-thinker-demo/slb_ota/slb_ota.uvprojx` |
    | slboot | `example/ai-thinker-demo/slboot/slboot.uvprojx` |
 
@@ -91,7 +94,7 @@ AI-Thinker examples that provide a `gcc/Makefile`:
 | slb_ota | `cd example/ai-thinker-demo/slb_ota/gcc && make -j` |
 | slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
 
-Requires the `arm-none-eabi-gcc` toolchain. `multiconn` currently only provides a Keil project.
+Requires the `arm-none-eabi-gcc` toolchain. `multiconn` and `low_power_adv` currently only provide a Keil project.
 For differences between the GCC and Keil configurations of `slb_ota`, see [slb_ota/README.md](example/ai-thinker-demo/slb_ota/README.md#5-building).
 
 ---
