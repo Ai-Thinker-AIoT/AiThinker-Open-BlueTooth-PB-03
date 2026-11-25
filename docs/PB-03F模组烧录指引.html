@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PB-03F 模组烧录指引 | PB-03F Flashing Guide</title>
+  <link rel="stylesheet" href="assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item active" href="PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../example/ai-thinker-demo/README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../example/ai-thinker-demo/multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../example/ai-thinker-demo/slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../example/ai-thinker-demo/slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+          <div class="hero">
+  <div class="hero-kicker">PB-03F · UART 烧录 · PhyPlusKit</div>
+  <h1 id="zh-h-1">PB-03F 模组固件烧录指引</h1>
+  <p class="hero-sub">通过 USB 转 TTL 串口与 PhyPlusKit，把 <code>.hex</code> / <code>.hexf</code> 固件烧录到 PB-03 / PB-03F 模组。适用于裸模组飞线烧录，以及 SDK 开发者的首次固件下载。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">适用模组</span><span class="meta-v">PB-03 / PB-03F</span></div>
+    <div class="meta-item"><span class="meta-k">芯片</span><span class="meta-v">PHY6222 / PHY6252</span></div>
+    <div class="meta-item"><span class="meta-k">烧录工具</span><span class="meta-v">PhyPlusKit</span></div>
+    <div class="meta-item"><span class="meta-k">握手字</span><span class="meta-v"><code>UXTDWU</code></span></div>
+    <div class="meta-item"><span class="meta-k">电平</span><span class="meta-v">3.3V TTL</span></div>
+  </div>
+</div>
+<h2 id="zh-h-2">一、前言与适用范围</h2>
+<p>本文档用于指导 <strong>PB-03 / PB-03F</strong> 蓝牙模组（基于 Phyplus <strong>PHY6222 / PHY6252</strong> 芯片）通过 <strong>UART 串口</strong> 使用原厂烧录上位机 <strong>PhyPlusKit</strong> 进行固件烧录与升级，适用于以下场景：</p>
+<ul><li><strong>非开发板裸模组用户</strong>：直接通过 USB 转 TTL 串口工具飞线连接模组引脚进行烧录；</li><li><strong>开发板 / SDK 开发用户</strong>：将编译生成的 <code>.hex</code> 或合并后的 <code>.hexf</code> 固件首次烧录到模组中。</li></ul>
+<div class="callout callout-warn"><strong>注意</strong>：若使用本仓库 <code>example/ai-thinker-demo/</code> 下的 <strong>SLB OTA 示例</strong>（如 <code>multiconn</code>、<code>slb_ota</code>），首次烧录必须包含 <code>slboot</code> 引导程序与应用固件（可按分区依次烧录，或在 <code>PhyPlusKit</code> 的 <code>HEX Merge</code> 中合并为 <code>.hexf</code> 后烧录），详见 <a href="../example/ai-thinker-demo/README.html">AI-Thinker 示例说明</a> 与 <a href="../example/ai-thinker-demo/slboot/README.html">slboot 说明</a>。</div>
+<hr />
+<h2 id="zh-h-3">二、硬件准备</h2>
+<h3 id="zh-h-4">2.1 所需硬件清单</h3>
+<div class="table-wrap"><table><thead><tr><th>所需硬件</th><th>硬件属性 / 规格要求</th><th>数量</th><th>备注</th></tr></thead><tbody><tr><td>USB 转 TTL 串口工具</td><td>支持 <span class="hl">3.3V TTL 电平</span>（如安信可 FT232、CH340、CP2102 等）</td><td>1 pcs</td><td><span class="hl-danger">严禁使用 5V 电平</span>，否则可能损坏模组</td></tr><tr><td>PB-03F 模组</td><td>低功耗蓝牙模组</td><td>1 pcs</td><td>—</td></tr><tr><td>杜邦线</td><td>接线用</td><td>若干</td><td>建议尽量短且接触良好</td></tr><tr><td>外部 3.3V DC 电源（可选）</td><td>3.3V 直流稳压电源</td><td>1 台</td><td>当 USB 转 TTL 供电能力不足时使用</td></tr></tbody></table></div>
+<h3 id="zh-h-5">2.2 模组接线方式</h3>
+<p>将 USB 转 TTL 串口工具与 PB-03F 模组按如下对应关系连接（注意串口 <strong>TXD 与 RXD 需交叉连接</strong>）：</p>
+<div class="table-wrap"><table><thead><tr><th>接线属性</th><th>USB 转 TTL 串口</th><th>PB-03F 模组引脚</th><th>说明</th></tr></thead><tbody><tr><td>电源正极</td><td><code>VCC (3.3V)</code></td><td><code>VDD (3.3V)</code></td><td>必须为 3.3V；若外接直流电源，则接外部 3.3V 正极</td></tr><tr><td>电源地</td><td><code>GND</code></td><td><code>GND</code></td><td>若使用外部电源，<strong>USB 转 TTL 与外部电源必须共地</strong></td></tr><tr><td>串口发送/接收</td><td><code>TXD</code></td><td><code>RXD</code></td><td>交叉连接</td></tr><tr><td>串口接收/发送</td><td><code>RXD</code></td><td><code>TXD</code></td><td>交叉连接</td></tr></tbody></table></div>
+<p>PB-03F 模组烧录引脚位置如下 <strong>图 1</strong> 所示（红色箭头标注为 <code>TXD</code>、<code>RXD</code>、<code>GND</code>、<code>VDD</code>）：</p>
+<figure><img src="images/pb03f-flashing/01-module-wiring.png" alt="PB-03F 模组接线示意图" onclick="openLightbox(this.src)" /><figcaption>图 1：PB-03F 模组烧录引脚标注</figcaption></figure>
+<hr />
+<h2 id="zh-h-6">三、软件准备</h2>
+<ol><li><strong>烧录上位机</strong>：<strong>PhyPlusKit</strong>（如 <code>V2.4.3e</code> / <code>V2.4.5e</code> / <code>V2.5.2b</code> 等版本，可从安信可官网文档中心或 Phyplus 原厂资料包获取）。</li><li><strong>USB 转 TTL 串口驱动</strong>：根据使用的串口芯片安装对应驱动（如 FT232、CH340 驱动），确保在 Windows <strong>设备管理器 → 端口 (COM 和 LPT)</strong> 中能正常识别出 <code>COMx</code> 端口号且无异常感叹号。</li><li><strong>待烧录固件</strong>：
+      <ul>
+        <li><strong><code>.hexf</code> 后缀固件</strong>：经打包 / 加密的单文件烧录固件（推荐，加载后直接擦除并烧录）；</li>
+        <li><strong><code>.hex</code> 后缀固件</strong>：通过 Keil MDK5 或 GCC 编译生成的标准 Intel HEX 固件（若为 <code>slboot</code> + App 架构需注意分区地址，或使用 <code>PhyPlusKit</code> 的 <code>HEX Merge</code> 功能生成 <code>.hexf</code>）。</li>
+      </ul>
+    </li></ol>
+<hr />
+<h2 id="zh-h-7">四、烧录流程</h2>
+<h3 id="zh-h-8">4.1 打开烧录上位机与界面总览</h3>
+<p>双击打开 <code>PhyPlusKit.exe</code>，软件默认停留在 <code>Flash_Writer</code> 标签页，界面如 <strong>图 2</strong> 所示：</p>
+<figure><img src="images/pb03f-flashing/02-phypluskit-main.png" alt="PhyPlusKit 主界面" onclick="openLightbox(this.src)" /><figcaption>图 2：PhyPlusKit 主界面</figcaption></figure>
+<p>整体烧录操作共分 <strong>5 个核心步骤</strong>（对应 <strong>图 3</strong> 中的标注）：</p>
+<div class="flow">
+  <span class="flow-step"><span class="n">1</span>设置串口参数</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">2</span>选择固件</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">3</span>设置 MAC（可选）</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">4</span>擦除 Flash</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">5</span>烧录固件</span>
+</div>
+<figure><img src="images/pb03f-flashing/03-flashing-overview.png" alt="PhyPlusKit 烧录流程总览" onclick="openLightbox(this.src)" /><figcaption>图 3：烧录流程 5 步总览</figcaption></figure>
+<hr />
+<h3 id="zh-h-9">4.2 设置串口参数并进入烧录模式</h3>
+<p>PHY6222 / PB-03F 模组需要通过串口持续接收特定握手指令 <span class="hl"><code>UXTDWU</code></span> 并在复位瞬间进入烧录模式（Bootloader 下载模式），操作步骤如下（对应 <strong>图 4</strong>）：</p>
+<ol><li>勾选界面右上方的 <strong><code>UART Setting</code></strong>，并在 <strong><code>Port</code></strong> 中选择设备管理器对应的串口号（例如 <code>COM14</code>）；</li><li><strong>①</strong> <strong><code>Baud Rate</code></strong> 下拉选择 <strong><code>UXTDWU</code></strong>（进入烧录模式的握手专用选项；<code>Stop Bits</code> 保持 <code>1</code>，<code>Parity</code> 保持 <code>No</code>）；</li><li><strong>②</strong> 点击 <strong><code>Connect</code></strong> 按钮；</li><li><strong>③</strong> 右侧 <code>Log</code> 窗口会开始持续打印 <code>UART TX ASCII: UXTDWU</code>；</li><li><strong>触发模组复位</strong>：在上位机持续发送 <code>UXTDWU</code> 期间，将模组的 <strong><code>GND</code>（或 <code>VDD</code>）杜邦线拔掉再重新插上</strong>（即对模组进行一次断电上电复位）；</li><li><strong>④</strong> 当 <code>Log</code> 窗口出现 <strong><code>UART RX: cmd&gt;&gt;:</code></strong> 字样时，说明模组已成功进入烧录模式（上位机随后会自动将波特率切换为 <span class="hl"><code>115200</code></span> 进行高速烧录）。</li></ol>
+<figure><img src="images/pb03f-flashing/04-enter-download-mode.png" alt="设置串口参数并进入烧录模式" onclick="openLightbox(this.src)" /><figcaption>图 4：设置串口参数并通过硬件复位进入烧录模式</figcaption></figure>
+<hr />
+<h3 id="zh-h-10">4.3 加载固件与设置 MAC 地址（可选）</h3>
+<p>模组进入烧录模式后，按照 <strong>图 5</strong> 中的步骤 <strong>①～⑤</strong> 加载固件并配置 MAC 地址：</p>
+<ol><li><strong>①</strong> 在左侧中部标签栏点击切换到 <strong><code>HEX</code></strong> 标签页（若是 <code>BOOT</code> + <code>APP</code> 多文件合并烧录，可切换到 <strong><code>HEX Merge</code></strong> 标签页）；</li><li><strong>②</strong> <strong>双击</strong> <code>HEX</code> 标签页下的固件路径输入框，浏览并选择需要烧录的 <strong><code>.hexf</code></strong>（或 <code>.hex</code>）固件文件；</li><li>（可选）<strong>烧录自定义 MAC 地址</strong>：
+      <ul>
+        <li><strong>③</strong> 在下方区域点击 <strong><code>Single</code></strong> 标签页；</li>
+        <li><strong>④</strong> 在第 <code>1</code> 行的 <code>TYPE</code> 下拉框中选择 <strong><code>MAC</code></strong>；</li>
+        <li><strong>⑤</strong> 在对应的 <code>VALUE</code> 列输入 6 字节 MAC 地址（以英文冒号分隔的十六进制格式，例如 <code>23:10:32:15:64:54</code>）。</li>
+        <li><em>说明</em>：若无需修改 MAC 地址，可跳过 ③～⑤；若为产线批量烧录不同 MAC，可切换至 <strong><code>Batch</code></strong> 标签页导入配置文件。</li>
+      </ul>
+    </li></ol>
+<hr />
+<h3 id="zh-h-11">4.4 擦除 Flash 与烧录</h3>
+<p>继续按照 <strong>图 5</strong> 中的步骤 <strong>⑥～⑦</strong> 完成擦除与写入：</p>
+<ol><li>检查界面顶部的 <strong><code>Erase Size</code></strong>，PB-03F 模组通常选择 <span class="hl"><code>512k</code></span>（根据实际 Flash 容量选择）；</li><li><strong>⑥</strong> 点击 <strong><code>Erase</code></strong> 按钮擦除 Flash，等待右侧 <code>Log</code> 窗口提示 <code>Erase successfully!</code>；</li><li><strong>⑦</strong> 擦除完成后，点击 <strong><code>Write</code></strong> 按钮开始烧录固件（若配置了 MAC 地址也会一并写入），等待 <code>Write hexf File [xx/xx]</code> 完成且 <code>Log</code> 输出 <code>Write flash successfully!</code>。</li></ol>
+<figure><img src="images/pb03f-flashing/05-flash-hex-and-mac.png" alt="加载固件、设置 MAC 地址并擦除烧录" onclick="openLightbox(this.src)" /><figcaption>图 5：加载固件、设置 MAC 地址及擦除/烧录操作</figcaption></figure>
+<hr />
+<h3 id="zh-h-12">4.5 复位运行</h3>
+<p>烧录完成后：</p>
+<ol><li>点击工具中的 <strong><code>Disconnect</code></strong>（或关闭串口），释放串口占用；</li><li>对模组进行一次<strong>断电重新上电</strong>（拔插一次 <code>VDD</code> 或 <code>GND</code>），模组即可退出烧录模式并开始运行新烧录的固件。</li></ol>
+<hr />
+<h2 id="zh-h-13">五、常见问题（FAQ）</h2>
+<h3 id="zh-h-14">Q1：模块无法进入烧录模式（一直打印 <code>UART TX ASCII: UXTDWU</code>，始终不出现 <code>cmd&gt;&gt;:</code>）</h3>
+<p><strong>可能原因与排查方法：</strong></p>
+<ol><li><strong>供电不足</strong>：不同厂家 USB 转 TTL 模块的 3.3V 引脚输出电流能力差异较大，部分转接板无法满足模组瞬间启动电流。<strong>建议使用外部 3.3V DC 直流稳压电源给模组供电，同时将外部电源的 <code>GND</code> 与 USB 转 TTL 的 <code>GND</code> 共地连接。</strong></li><li><strong>串口线序接反或接触不良</strong>：确认 USB 转 TTL 的 <code>TXD</code> 接模组 <code>RXD</code>，<code>RXD</code> 接模组 <code>TXD</code>，并检查杜邦线是否松动。</li><li><strong>复位时机不对</strong>：必须先在 <code>PhyPlusKit</code> 中选好 <code>UXTDWU</code> 并点击 <code>Connect</code>（观察到 Log 正在连续打印 <code>UXTDWU</code>），<strong>然后再拔插模组 <code>GND</code>/<code>VDD</code> 进行上电复位</strong>。</li><li><strong>波特率选项错误</strong>：确认 <code>Baud Rate</code> 选择的是 <code>UXTDWU</code> 而非 <code>115200</code> 等固定波特率。</li></ol>
+<h3 id="zh-h-15">Q2：固件烧录到一半无响应或报错超时</h3>
+<p><strong>可能原因与排查方法：</strong></p>
+<ol><li><strong>供电不足</strong>：写 Flash 期间功耗较高，请参考 <strong>Q1</strong> 改用外部 3.3V 直流稳压电源供电并共地。</li><li><strong>超时时间过短或线材干扰</strong>：可适当调大界面顶部的 <code>Timeout</code> 参数（默认 <span class="hl"><code>4000</code></span> ms），缩短杜邦线长度并确保接触牢靠。</li></ol>
+<h3 id="zh-h-16">Q3：软件中找不到串口或提示串口打开失败</h3>
+<p><strong>可能原因与排查方法：</strong></p>
+<ol><li><strong>驱动未安装或异常</strong>：检查是否已正确安装 USB 转 TTL 芯片驱动（FT232 / CH340 / CP2102 等），在 Windows 设备管理器中确认已出现对应 <code>COM</code> 口。</li><li><strong>串口被占用</strong>：检查串口是否正被串口调试助手、Keil、Putty 或另一个 <code>PhyPlusKit</code> 窗口占用，关闭占用程序后重试。</li></ol>
+<h3 id="zh-h-17">Q4：烧录提示成功，但模组上电后没有运行新程序</h3>
+<p><strong>可能原因与排查方法：</strong></p>
+<ol><li><strong>未重新上电退出烧录模式</strong>：烧录完成后需断电重连一次 <code>VDD</code>/<code>GND</code> 使芯片正常启动。</li><li><strong>缺少 Bootloader（针对 SLB OTA 固件）</strong>：如果烧录的是 <code>multiconn</code> 或 <code>slb_ota</code> 等依赖 <code>slboot</code> 的应用固件，请确认已烧录 <code>slboot</code> 或使用包含 <code>slboot</code> 的合并固件。</li></ol>
+<hr />
+<h2 id="zh-h-18">六、相关文档</h2>
+<ul><li>SDK 总览与构建说明：<a href="../README.html">README.zh-CN.md</a></li><li>AI-Thinker 示例总览：<a href="../example/ai-thinker-demo/README.html">example/ai-thinker-demo/README.zh-CN.md</a></li><li>SLB Bootloader 分区与烧录顺序：<a href="../example/ai-thinker-demo/slboot/README.html">example/ai-thinker-demo/slboot/README.zh-CN.md</a></li></ul>
+        </div>
+        <div data-lang="en" id="doc-en">
+          <div class="hero">
+  <div class="hero-kicker">PB-03F · UART flashing · PhyPlusKit</div>
+  <h1 id="en-h-1">PB-03F Module Firmware Flashing Guide</h1>
+  <p class="hero-sub">Flash <code>.hex</code> / <code>.hexf</code> firmware onto the PB-03 / PB-03F module over a USB-to-TTL serial adapter with PhyPlusKit. For both standalone modules wired by hand and SDK developers doing a first-time flash.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Module</span><span class="meta-v">PB-03 / PB-03F</span></div>
+    <div class="meta-item"><span class="meta-k">SoC</span><span class="meta-v">PHY6222 / PHY6252</span></div>
+    <div class="meta-item"><span class="meta-k">Tool</span><span class="meta-v">PhyPlusKit</span></div>
+    <div class="meta-item"><span class="meta-k">Handshake</span><span class="meta-v"><code>UXTDWU</code></span></div>
+    <div class="meta-item"><span class="meta-k">Level</span><span class="meta-v">3.3V TTL</span></div>
+  </div>
+</div>
+<h2 id="en-h-2">1. Overview &amp; Scope</h2>
+<p>This guide explains how to flash and upgrade firmware on the <strong>PB-03 / PB-03F</strong> BLE module (based on Phyplus <strong>PHY6222 / PHY6252</strong> SoCs) over <strong>UART</strong> using the vendor tool <strong>PhyPlusKit</strong>. It applies to:</p>
+<ul><li><strong>Standalone module users (without a dev board)</strong>: Wiring a USB-to-TTL serial adapter directly to the module pins;</li><li><strong>Dev board / SDK developers</strong>: Flashing compiled <code>.hex</code> or merged <code>.hexf</code> images onto the module for the first time.</li></ul>
+<div class="callout callout-warn"><strong>Note</strong>: If you are using the <strong>SLB OTA examples</strong> under <code>example/ai-thinker-demo/</code> (such as <code>multiconn</code> or <code>slb_ota</code>), the initial flash <strong>must</strong> include both the <code>slboot</code> bootloader and the application firmware (either flashed by partition or merged into a single <code>.hexf</code> via <code>HEX Merge</code>). See <a href="../example/ai-thinker-demo/README.html">AI-Thinker Examples</a> and <a href="../example/ai-thinker-demo/slboot/README.html">slboot README</a> for details.</div>
+<hr />
+<h2 id="en-h-3">2. Hardware Preparation</h2>
+<h3 id="en-h-4">2.1 Required Hardware</h3>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Specification / Requirement</th><th>Qty</th><th>Notes</th></tr></thead><tbody><tr><td>USB-to-TTL Adapter</td><td><span class="hl">3.3V TTL logic level</span> (e.g., Ai-Thinker FT232, CH340, CP2102)</td><td>1</td><td><span class="hl-danger">Never use 5V logic</span>, or you may damage the module</td></tr><tr><td>PB-03F Module</td><td>BLE module</td><td>1</td><td>—</td></tr><tr><td>Jumper Wires</td><td>Dupont wires</td><td>Several</td><td>Keep wires short with reliable contact</td></tr><tr><td>External 3.3V DC Power Supply (Optional)</td><td>Regulated 3.3V DC supply</td><td>1</td><td>Recommended if USB-to-TTL 3.3V rail lacks sufficient current</td></tr></tbody></table></div>
+<h3 id="en-h-5">2.2 Wiring Diagram</h3>
+<p>Connect the USB-to-TTL adapter to the PB-03F module as shown below (<strong>cross-connect TXD and RXD</strong>):</p>
+<div class="table-wrap"><table><thead><tr><th>Signal</th><th>USB-to-TTL Adapter</th><th>PB-03F Pin</th><th>Notes</th></tr></thead><tbody><tr><td>Power (+)</td><td><code>VCC (3.3V)</code></td><td><code>VDD (3.3V)</code></td><td>Must be 3.3V; if using an external DC supply, connect to its 3.3V output</td></tr><tr><td>Ground</td><td><code>GND</code></td><td><code>GND</code></td><td><strong>Common ground required</strong> if using an external power supply</td></tr><tr><td>UART TX → RX</td><td><code>TXD</code></td><td><code>RXD</code></td><td>Cross-connected</td></tr><tr><td>UART RX ← TX</td><td><code>RXD</code></td><td><code>TXD</code></td><td>Cross-connected</td></tr></tbody></table></div>
+<p>The flashing pins (<code>TXD</code>, <code>RXD</code>, <code>GND</code>, <code>VDD</code>) on the PB-03F module are indicated in <strong>Figure 1</strong>:</p>
+<figure><img src="images/pb03f-flashing/01-module-wiring.png" alt="PB-03F Module Wiring" onclick="openLightbox(this.src)" /><figcaption>Figure 1: PB-03F module flashing pinout</figcaption></figure>
+<hr />
+<h2 id="en-h-6">3. Software Preparation</h2>
+<ol><li><strong>Flashing Tool</strong>: <strong>PhyPlusKit</strong> (e.g., <code>V2.4.3e</code> / <code>V2.4.5e</code> / <code>V2.5.2b</code>, available from the Ai-Thinker documentation center or the Phyplus SDK package).</li><li><strong>USB-to-TTL Driver</strong>: Install the driver matching your adapter chip (FT232 / CH340 / CP2102) and verify that a <code>COMx</code> port appears cleanly under Windows <strong>Device Manager → Ports (COM &amp; LPT)</strong>.</li><li><strong>Firmware File</strong>:
+      <ul>
+        <li><strong><code>.hexf</code> file</strong>: Packed / encrypted single-file firmware image (recommended — load, erase, and write directly).</li>
+        <li><strong><code>.hex</code> file</strong>: Standard Intel HEX output built with Keil MDK5 or GCC (for <code>slboot</code> + App layouts, ensure partition addresses match or combine them using <code>HEX Merge</code>).</li>
+      </ul>
+    </li></ol>
+<hr />
+<h2 id="en-h-7">4. Flashing Procedure</h2>
+<h3 id="en-h-8">4.1 Launch PhyPlusKit &amp; Workflow Overview</h3>
+<p>Open <code>PhyPlusKit.exe</code>. It defaults to the <code>Flash_Writer</code> tab as shown in <strong>Figure 2</strong>:</p>
+<figure><img src="images/pb03f-flashing/02-phypluskit-main.png" alt="PhyPlusKit Main Window" onclick="openLightbox(this.src)" /><figcaption>Figure 2: PhyPlusKit main window</figcaption></figure>
+<p>The flashing workflow consists of <strong>5 main steps</strong> (numbered in <strong>Figure 3</strong>):</p>
+<div class="flow">
+  <span class="flow-step"><span class="n">1</span>Configure UART</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">2</span>Select firmware</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">3</span>Set MAC (optional)</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">4</span>Erase Flash</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">5</span>Write firmware</span>
+</div>
+<figure><img src="images/pb03f-flashing/03-flashing-overview.png" alt="Flashing Workflow Overview" onclick="openLightbox(this.src)" /><figcaption>Figure 3: 5-step flashing workflow overview</figcaption></figure>
+<hr />
+<h3 id="en-h-9">4.2 Configure UART &amp; Enter Download Mode</h3>
+<p>The PHY6222 / PB-03F enters ROM download mode when it receives the <span class="hl"><code>UXTDWU</code></span> handshake sequence during power-on reset. Follow <strong>Figure 4</strong>:</p>
+<ol><li>Check <strong><code>UART Setting</code></strong> in the top-right panel and select your <strong><code>Port</code></strong> (e.g., <code>COM14</code>).</li><li><strong>①</strong> Set <strong><code>Baud Rate</code></strong> to <strong><code>UXTDWU</code></strong> (keep <code>Stop Bits</code> = <code>1</code>, <code>Parity</code> = <code>No</code>).</li><li><strong>②</strong> Click <strong><code>Connect</code></strong>.</li><li><strong>③</strong> Verify the <strong><code>Log</code></strong> window continuously prints <code>UART TX ASCII: UXTDWU</code>.</li><li><strong>Hardware Reset</strong>: While <code>UXTDWU</code> is being transmitted, <strong>unplug and reconnect the module's <code>GND</code> (or <code>VDD</code>) wire</strong> to power-cycle the module.</li><li><strong>④</strong> When <strong><code>UART RX: cmd&gt;&gt;:</code></strong> appears in the <code>Log</code> window, the module has entered download mode (PhyPlusKit will automatically switch the baud rate to <span class="hl"><code>115200</code></span> for high-speed flashing).</li></ol>
+<figure><img src="images/pb03f-flashing/04-enter-download-mode.png" alt="Enter Download Mode" onclick="openLightbox(this.src)" /><figcaption>Figure 4: UART handshake (<code>UXTDWU</code>) and entering download mode (<code>cmd&gt;&gt;:</code>)</figcaption></figure>
+<hr />
+<h3 id="en-h-10">4.3 Load Firmware &amp; Set MAC Address (Optional)</h3>
+<p>Once in download mode, configure the firmware and optional MAC address as shown in <strong>Figure 5</strong>:</p>
+<ol><li><strong>①</strong> Switch to the <strong><code>HEX</code></strong> tab (for multi-image merging such as <code>BOOT</code> + <code>APP</code>, use <strong><code>HEX Merge</code></strong>).</li><li><strong>②</strong> <strong>Double-click</strong> the firmware path box and select your <strong><code>.hexf</code></strong> (or <code>.hex</code>) file.</li><li><em>(Optional)</em> <strong>Program a custom MAC address</strong>:
+      <ul>
+        <li><strong>③</strong> Select the <strong><code>Single</code></strong> tab at the bottom-left;</li>
+        <li><strong>④</strong> In row <code>1</code>, set <strong><code>TYPE</code></strong> to <strong><code>MAC</code></strong>;</li>
+        <li><strong>⑤</strong> In the <strong><code>VALUE</code></strong> column, enter the 6-byte MAC address in colon-separated hex format (e.g., <code>23:10:32:15:64:54</code>).</li>
+        <li><em>Note</em>: Skip ③–⑤ if you do not need to overwrite the MAC address. For mass production with sequential/list MACs, use the <strong><code>Batch</code></strong> tab.</li>
+      </ul>
+    </li></ol>
+<hr />
+<h3 id="en-h-11">4.4 Erase Flash &amp; Write Firmware</h3>
+<p>Continue with steps <strong>⑥</strong> and <strong>⑦</strong> in <strong>Figure 5</strong>:</p>
+<ol><li>Verify <strong><code>Erase Size</code></strong> at the top is set appropriately (typically <span class="hl"><code>512k</code></span> for PB-03F).</li><li><strong>⑥</strong> Click <strong><code>Erase</code></strong> and wait until the <code>Log</code> window reports <code>Erase successfully!</code>.</li><li><strong>⑦</strong> Click <strong><code>Write</code></strong> to flash the firmware (and the configured MAC address, if set). Wait for <code>Write hexf File [xx/xx]</code> to finish and <code>Write flash successfully!</code> to appear in the <code>Log</code>.</li></ol>
+<figure><img src="images/pb03f-flashing/05-flash-hex-and-mac.png" alt="Load Firmware, Set MAC, Erase and Write" onclick="openLightbox(this.src)" /><figcaption>Figure 5: Loading firmware, setting MAC address, erasing, and writing</figcaption></figure>
+<hr />
+<h3 id="en-h-12">4.5 Reset &amp; Run</h3>
+<ol><li>Click <strong><code>Disconnect</code></strong> (or close the serial port in PhyPlusKit) to release the COM port.</li><li><strong>Power-cycle</strong> the module (<code>VDD</code> or <code>GND</code>) once to exit download mode and boot the newly flashed firmware.</li></ol>
+<hr />
+<h2 id="en-h-13">5. Troubleshooting (FAQ)</h2>
+<h3 id="en-h-14">Q1: Module fails to enter download mode (keeps printing <code>UART TX ASCII: UXTDWU</code> without <code>cmd&gt;&gt;:</code>)</h3>
+<ul><li><strong>Insufficient power</strong>: Many USB-to-TTL 3.3V pins cannot supply enough peak current. Power the module from an <strong>external 3.3V DC supply</strong> and <strong>connect its <code>GND</code> to the USB-to-TTL <code>GND</code></strong>.</li><li><strong>Swapped TX/RX or loose wires</strong>: Ensure adapter <code>TXD</code> → module <code>RXD</code> and adapter <code>RXD</code> → module <code>TXD</code>.</li><li><strong>Reset timing</strong>: Click <code>Connect</code> first so <code>UXTDWU</code> is actively transmitting, <em>then</em> power-cycle <code>GND</code>/<code>VDD</code>.</li><li><strong>Wrong baud rate</strong>: Make sure <code>Baud Rate</code> is set to <code>UXTDWU</code> before clicking <code>Connect</code>.</li></ul>
+<h3 id="en-h-15">Q2: Flashing stalls or times out midway</h3>
+<ul><li><strong>Insufficient power</strong>: Use an external 3.3V DC supply with common ground (Flash write draws higher current).</li><li><strong>Timeout or wiring</strong>: Increase <code>Timeout</code> (default <span class="hl"><code>4000</code></span> ms) at the top of PhyPlusKit and check jumper wire connections.</li></ul>
+<h3 id="en-h-16">Q3: COM port not found or fails to open</h3>
+<ul><li><strong>Missing driver</strong>: Install the USB-to-TTL driver (FT232 / CH340 / CP2102) and check Windows Device Manager.</li><li><strong>Port in use</strong>: Close other serial monitors, Keil, PuTTY, or duplicate PhyPlusKit instances using the same COM port.</li></ul>
+<h3 id="en-h-17">Q4: Write succeeds, but the module does not run the new firmware</h3>
+<ul><li><strong>Not power-cycled</strong>: Power-cycle the module after flashing to exit ROM download mode.</li><li><strong>Missing bootloader (SLB OTA firmware)</strong>: If flashing <code>multiconn</code> or <code>slb_ota</code>, ensure <code>slboot</code> is flashed first or included in a merged <code>.hexf</code> image.</li></ul>
+<hr />
+<h2 id="en-h-18">6. Related Documentation</h2>
+<ul><li>SDK Overview &amp; Build Guide: <a href="../README.html">README.md</a></li><li>AI-Thinker Examples Overview: <a href="../example/ai-thinker-demo/README.html">example/ai-thinker-demo/README.md</a></li><li>SLB Bootloader Partitions &amp; Flashing Order: <a href="../example/ai-thinker-demo/slboot/README.html">example/ai-thinker-demo/slboot/README.md</a></li></ul>
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+
+  <script src="assets/doc.js"></script>
+</body>
+</html>

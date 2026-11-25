@@ -36,6 +36,7 @@
 │       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
 │       └── slboot/        # SLB OTA bootloader
 ├── scripts/               # 仓库维护脚本
+├── docs/                  # 烧录指引与配图（PB-03F模组烧录指引.md / .html）
 ├── README.md              # 英文版（默认）
 ├── README.zh-CN.md        # 中文版
 └── release_note.md

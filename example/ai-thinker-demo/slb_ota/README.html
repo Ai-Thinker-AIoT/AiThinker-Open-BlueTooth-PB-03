@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>slb_ota（BLE OTA） | slb_ota (BLE OTA)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item active" href="README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+          <div class="hero">
+  <div class="hero-kicker">SLB OTA · PPSP · 与 slboot 协作</div>
+  <h1 id="zh-h-1">slb_ota —— SLB OTA 应用示例</h1>
+  <p class="hero-sub">基于 SDK 官方 <code>simpleBlePeripheral</code> 的 OTA 应用：手机通过 PPSP 服务下发固件，设备写入 SLB 交换区并软复位，由 slboot 完成搬移与跳转。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">类型</span><span class="meta-v">应用</span></div>
+    <div class="meta-item"><span class="meta-k">OTA 服务</span><span class="meta-v">PPSP <code>0xFEB3</code></span></div>
+    <div class="meta-item"><span class="meta-k">连接数</span><span class="meta-v">单连接</span></div>
+    <div class="meta-item"><span class="meta-k">ATT MTU</span><span class="meta-v">247</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil + GCC</span></div>
+  </div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/slb_ota</code></td></tr><tr><td>工程文件</td><td><code>slb_ota/slb_ota.uvprojx</code>（Keil MDK5）<br /><code>slb_ota/gcc/Makefile</code>（GCC）</td></tr><tr><td>配套示例</td><td><code>example/ai-thinker-demo/slboot</code>（SLB bootloader）</td></tr></tbody></table></div>
+<hr />
+<h2 id="zh-h-2">一、示例概述</h2>
+<p>本示例基于 SDK 官方 <code>simpleBlePeripheral</code>，演示<strong>基于 SLB（Smart Low-power Bootloader）的 OTA 升级</strong>：</p>
+<ul><li>设备作为 <strong>Peripheral</strong> 广播（单连接，<code>MAX_NUM_LL_CONN=1</code>）；</li><li>开启 <code>PHY_OTA_ENABLE</code>，GATT 中注册 <strong>PPSP 服务</strong>（UUID <span class="hl"><code>0xFEB3</code></span>），供手机端 PPSP OTA 工具下发固件；</li><li>注册 PPSP 的 reset 回调：OTA 结束后收到 reset 指令，启动 <span class="hl">3 秒</span>延时（<code>SLB_OTA_ENDED_EVT</code>），延时到后软复位；</li><li>复位后由 <strong>slboot</strong> 检查 Flash 交换区，把新镜像搬移到运行区并跳转执行。</li></ul>
+<p>与 SDK 原版相比，AI-Thinker 只做了 OTA 接入相关的改动，集中在 <code>source/simpleBLEPeripheral.c</code>：</p>
+<div class="table-wrap"><table><thead><tr><th>位置</th><th>改动</th></tr></thead><tbody><tr><td><code>SimpleBLEPeripheral_Init()</code></td><td><code>ota_app_AddService()</code> 注释掉，改为 <code>ppsp_serv_add_serv(PPSP_SERV_CFGS_SERV_FEB3_MASK)</code></td></tr><tr><td><code>SimpleBLEPeripheral_Init()</code></td><td>通过 <code>ppsp_impl_reg_serv_appl()</code> 注册 reset 回调</td></tr><tr><td>新增 <code>ppsp_impl_reset_appCb()</code></td><td>启动 3s 定时器 <code>SLB_OTA_ENDED_EVT</code></td></tr><tr><td>事件处理</td><td><code>SLB_OTA_ENDED_EVT</code> 到时调用 <code>hal_system_soft_reset()</code></td></tr></tbody></table></div>
+<p>其余代码（广播、连接参数、SimpleProfile 等）保持原厂示例默认值。</p>
+<hr />
+<h2 id="zh-h-3">二、GATT 服务</h2>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>服务</th><th>UUID</th><th>说明</th></tr></thead><tbody><tr><td>1</td><td>Generic Access</td><td>GAP（<code>GGS_AddService</code>）</td><td>设备名 / Appearance</td></tr><tr><td>2</td><td>Generic Attribute</td><td>GATT（<code>GATTServApp_AddService</code>）</td><td>Service Changed</td></tr><tr><td>3</td><td><strong>PPSP</strong></td><td><span class="hl"><code>0xFEB3</code></span></td><td>特征 <code>0xFED4</code> ~ <code>0xFED8</code>，OTA 数据通道</td></tr><tr><td>4</td><td>SimpleProfile</td><td><code>0xFD50</code></td><td>特征 <code>0xFFF1</code> ~ <code>0xFFF6</code>（本示例用 <code>CHAR4</code> 功率、<code>CHAR5</code> reset、<code>CHAR6</code> 通知）</td></tr></tbody></table></div>
+<div class="callout callout-info">- <code>DevInfo_AddService()</code> 被注释，<strong>未注册 Device Information Service</strong>。<br />- 工程中仍编译了 <code>components/profiles/ota_app/ota_app_service.c</code>，但 <code>ota_app_AddService()</code> 未被调用。<br />- ATT MTU 最大 <span class="hl">247</span>（工程 Define <code>MTU_SIZE=247</code>）。</div>
+<hr />
+<h2 id="zh-h-4">三、设备名与广播</h2>
+<ul><li>设备名模板：<code>BUMBLE- -XXXXXXXX</code>，其中 <code>XXXXXXXX</code> 在 <code>GAPROLE_STARTED</code> 时由本机 MAC 的后 4 字节填充（<code>simpleBLEPeripheral.c</code> 中初值为 <code>&quot;BUMBLE- -FFFFFF &quot;</code>，从下标 9 覆盖 8 字节）；</li><li>广播间隔：<code>advInt = 800</code>（单位 625µs，约 500ms）；</li><li>广播在 <code>GAPROLE_STARTED</code> 后由 <code>SBP_RESET_ADV_EVT</code> 事件使能；</li><li>低功耗（Keil 工程）：<code>CFG_SLEEP_MODE=PWR_MODE_SLEEP</code>（注：GCC 构建默认继承 <code>components/gcc/components.cflags</code> 中的 <code>PWR_MODE_NO_SLEEP</code>）。</li></ul>
+<hr />
+<h2 id="zh-h-5">四、内存与 Flash 分区布局</h2>
+<p>地址以 <code>scatter_load.sct</code> 为准（SLB 方案固定布局，<span class="hl-danger">不要随意修改</span>）：</p>
+<div class="table-wrap"><table><thead><tr><th>区域</th><th>介质</th><th>起始地址</th><th>大小</th><th>说明</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td>SRAM</td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>跳转表</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td>SRAM</td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>全局配置（原厂 <code>.sct</code> 原始拼写）</td></tr><tr><td><code>ER_IROM1</code>（App）</td><td>SRAM</td><td><code>0x1FFF1838</code></td><td><code>0x0E7C8</code></td><td>应用主体</td></tr><tr><td><code>ER_IROM2</code></td><td>SRAM</td><td><code>0x1FFFC000</code></td><td><code>0x4000</code></td><td>附加区</td></tr><tr><td><code>ER_ROM_XIP</code></td><td>Flash XIP</td><td><code>0x11020000</code></td><td><code>0x20000</code></td><td>XIP 代码段</td></tr></tbody></table></div>
+<div class="callout callout-info">升级前请确认目标芯片容量、应用起始地址与 <code>slboot</code> 的布局完全一致；三者中任意一项<br />不匹配，都会导致 slboot 搬移或跳转失败。</div>
+<hr />
+<h2 id="zh-h-6">五、编译</h2>
+<h3 id="zh-h-7">Keil MDK5</h3>
+<p>打开 <code>slb_ota.uvprojx</code>，编译输出：</p>
+<ul><li><code>Objects/slb_ota.axf</code></li><li><code>Objects/slb_ota.hex</code>（工程 <code>CreateHexFile=1</code>）</li><li><code>bin/slb_ota.hex</code>（<code>fromelf --i32combined</code> 生成，<code>bin/</code> 目录由构建自动创建）</li><li><code>slb_ota.asm</code>（<code>fromelf</code> 生成的反汇编文件，位于工程根目录）</li></ul>
+<h3 id="zh-h-8">GCC</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd gcc
+make -j</code></pre></div>
+<p>输出 <code>gcc/output/sbp.elf</code>、<code>sbp.bin</code>、<code>sbp.ihex</code>。</p>
+<div class="callout callout-warn"><strong>注意（Keil 与 GCC 宏配置差异）</strong>：当前 <code>gcc/Makefile</code> 定义的是 <code>-DPHY_SLB_OTA_ENABLE=1</code>，<br />未定义 <code>-DPHY_OTA_ENABLE</code>，而 <code>source/simpleBLEPeripheral.c</code> 中 PPSP 服务注册受 <code>#ifdef PHY_OTA_ENABLE</code><br />控制；此外 <code>components/gcc/components.cflags</code> 默认使用 <code>PWR_MODE_NO_SLEEP</code>。如需用 GCC 构建完整<br />PPSP OTA 示例，请补充 <code>-DPHY_OTA_ENABLE</code>（并按需调整 <code>CFG_SLEEP_MODE</code>），或优先使用 Keil 工程。</div>
+<hr />
+<h2 id="zh-h-9">六、烧录与升级流程</h2>
+<ol><li><strong>首次烧录</strong>：先烧 <code>slboot</code>，再烧本应用（使用 PHY62xx 下载工具，按 SLB 分区烧录）。</li><li><strong>后续升级</strong>：按以下流程自动完成
+      <div class="flow flow-grid">
+        <span class="flow-step"><span class="n">1</span>手机连接</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">2</span>下发镜像</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">3</span>写入交换区</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">4</span>下发 reset</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">5</span>3s 后软复位</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">6</span>slboot 搬移跳转</span>
+      </div>
+    </li><li>也可以参考 <code>../multiconn/ota.py</code> 的打包方式（CRC16 + 按 <span class="hl"><code>0x4000</code></span> 切分）生成 OTA 镜像。</li></ol>
+<hr />
+<h2 id="zh-h-10">七、目录结构</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>slb_ota/
+├── main.c                     # 应用入口
+├── source/
+│   ├── simpleBLEPeripheral.c/.h   # 应用主逻辑（含 PPSP OTA 接入改动）
+│   ├── SimpleBLEPeripheral_Main.c # 任务初始化
+│   ├── halPeripheral.c/.h         # 外设初始化
+│   ├── sbpProfile_ota.c/.h        # SimpleProfile
+│   └── OSAL_SimpleBLEPeripheral.c # OSAL 任务表
+├── slb_ota.uvprojx            # Keil 工程
+├── gcc/                       # GCC 构建（Makefile、sbp.ld）
+├── scatter_load.sct           # 内存布局
+├── ram.ini / ram_xip.ini      # 调试初始化脚本
+├── readme.txt                 # （原厂空文件，保留）
+└── RTE/Device/ARMCM0/         # 启动文件</code></pre></div>
+<hr />
+<h2 id="zh-h-11">八、注意事项</h2>
+<ul><li>本示例的 OTA 协议由 SDK 的 <strong>PPSP 服务</strong>实现，手机端需使用支持 PPSP 的升级工具，普通 BLE 串口工具无法完成升级。</li><li>修改 <code>scatter_load.sct</code>、应用起始地址或分区大小时，必须同步修改 <code>slboot</code>，否则跳转 / 搬移会失败。</li><li>如果只需要 UART 串口升级，请参考 <code>../multiconn</code> 的 <code>AT+UARTOTA</code> + <code>ota.py</code> 方案。</li></ul>
+        </div>
+        <div data-lang="en" id="doc-en">
+          <div class="hero">
+  <div class="hero-kicker">SLB OTA · PPSP · works with slboot</div>
+  <h1 id="en-h-1">slb_ota — SLB OTA Application Example</h1>
+  <p class="hero-sub">An OTA application built on the SDK's official <code>simpleBlePeripheral</code>: the phone delivers firmware over the PPSP service, the device writes it into the SLB exchange area and soft-resets, and slboot applies the image.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Type</span><span class="meta-v">Application</span></div>
+    <div class="meta-item"><span class="meta-k">OTA service</span><span class="meta-v">PPSP <code>0xFEB3</code></span></div>
+    <div class="meta-item"><span class="meta-k">Links</span><span class="meta-v">Single connection</span></div>
+    <div class="meta-item"><span class="meta-k">ATT MTU</span><span class="meta-v">247</span></div>
+    <div class="meta-item"><span class="meta-k">Build</span><span class="meta-v">Keil + GCC</span></div>
+  </div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/slb_ota</code></td></tr><tr><td>Project files</td><td><code>slb_ota/slb_ota.uvprojx</code> (Keil MDK5)<br /><code>slb_ota/gcc/Makefile</code> (GCC)</td></tr><tr><td>Companion example</td><td><code>example/ai-thinker-demo/slboot</code> (SLB bootloader)</td></tr></tbody></table></div>
+<hr />
+<h2 id="en-h-2">1. Overview</h2>
+<p>Based on the SDK's official <code>simpleBlePeripheral</code>, this example demonstrates <strong>OTA upgrade based on SLB (Smart Low-power Bootloader)</strong>:</p>
+<ul><li>The device advertises as a <strong>peripheral</strong> (single connection, <code>MAX_NUM_LL_CONN=1</code>);</li><li>With <code>PHY_OTA_ENABLE</code> enabled, the <strong>PPSP service</strong> (UUID <span class="hl"><code>0xFEB3</code></span>) is registered in GATT, so a phone-side PPSP OTA tool can deliver firmware;</li><li>A PPSP reset callback is registered: after OTA completes and a reset command arrives, a <span class="hl">3-second</span> delay starts (<code>SLB_OTA_ENDED_EVT</code>), after which the device soft-resets;</li><li>After the reset, <strong>slboot</strong> checks the Flash exchange area, moves the new image into the running area and jumps to it.</li></ul>
+<p>Compared with the original SDK example, AI-Thinker only changed OTA-integration code, all in <code>source/simpleBLEPeripheral.c</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Location</th><th>Change</th></tr></thead><tbody><tr><td><code>SimpleBLEPeripheral_Init()</code></td><td><code>ota_app_AddService()</code> commented out and replaced with <code>ppsp_serv_add_serv(PPSP_SERV_CFGS_SERV_FEB3_MASK)</code></td></tr><tr><td><code>SimpleBLEPeripheral_Init()</code></td><td>Registers the reset callback via <code>ppsp_impl_reg_serv_appl()</code></td></tr><tr><td>New <code>ppsp_impl_reset_appCb()</code></td><td>Starts the 3 s <code>SLB_OTA_ENDED_EVT</code> timer</td></tr><tr><td>Event handling</td><td>When <code>SLB_OTA_ENDED_EVT</code> fires it calls <code>hal_system_soft_reset()</code></td></tr></tbody></table></div>
+<p>Everything else (advertising, connection parameters, SimpleProfile, etc.) keeps the original SDK defaults.</p>
+<hr />
+<h2 id="en-h-3">2. GATT Services</h2>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Service</th><th>UUID</th><th>Description</th></tr></thead><tbody><tr><td>1</td><td>Generic Access</td><td>GAP (<code>GGS_AddService</code>)</td><td>Device name / Appearance</td></tr><tr><td>2</td><td>Generic Attribute</td><td>GATT (<code>GATTServApp_AddService</code>)</td><td>Service Changed</td></tr><tr><td>3</td><td><strong>PPSP</strong></td><td><span class="hl"><code>0xFEB3</code></span></td><td>Characteristics <code>0xFED4</code>–<code>0xFED8</code>, OTA data channel</td></tr><tr><td>4</td><td>SimpleProfile</td><td><code>0xFD50</code></td><td>Characteristics <code>0xFFF1</code>–<code>0xFFF6</code> (this example uses <code>CHAR4</code> power, <code>CHAR5</code> reset, <code>CHAR6</code> notify)</td></tr></tbody></table></div>
+<div class="callout callout-info">- <code>DevInfo_AddService()</code> is commented out: the Device Information Service is <strong>not</strong> registered.<br />- <code>components/profiles/ota_app/ota_app_service.c</code> is still compiled, but <code>ota_app_AddService()</code> is never called.<br />- Max ATT MTU is <span class="hl">247</span> (project define <code>MTU_SIZE=247</code>).</div>
+<hr />
+<h2 id="en-h-4">3. Device Name and Advertising</h2>
+<ul><li>Device-name template: <code>BUMBLE- -XXXXXXXX</code>, where <code>XXXXXXXX</code> is filled at <code>GAPROLE_STARTED</code> from the last 4 bytes of the local MAC address (initialised in <code>simpleBLEPeripheral.c</code> as <code>&quot;BUMBLE- -FFFFFF &quot;</code>, overwritten from index 9);</li><li>Advertising interval: <code>advInt = 800</code> (625 µs units, about 500 ms);</li><li>Advertising is enabled by the <code>SBP_RESET_ADV_EVT</code> event after <code>GAPROLE_STARTED</code>;</li><li>Low power (Keil project): <code>CFG_SLEEP_MODE=PWR_MODE_SLEEP</code> (note: the GCC build inherits <code>CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP</code> from <code>components/gcc/components.cflags</code> by default).</li></ul>
+<hr />
+<h2 id="en-h-5">4. Memory and Flash Layout</h2>
+<p>Addresses follow <code>scatter_load.sct</code> (fixed SLB layout — <span class="hl-danger">do not change casually</span>):</p>
+<div class="table-wrap"><table><thead><tr><th>Region</th><th>Medium</th><th>Start</th><th>Size</th><th>Description</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td>SRAM</td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>Jump table</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td>SRAM</td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>Global configuration (original vendor spelling in <code>.sct</code>)</td></tr><tr><td><code>ER_IROM1</code> (App)</td><td>SRAM</td><td><code>0x1FFF1838</code></td><td><code>0x0E7C8</code></td><td>Application body</td></tr><tr><td><code>ER_IROM2</code></td><td>SRAM</td><td><code>0x1FFFC000</code></td><td><code>0x4000</code></td><td>Extra region</td></tr><tr><td><code>ER_ROM_XIP</code></td><td>Flash XIP</td><td><code>0x11020000</code></td><td><code>0x20000</code></td><td>XIP code section</td></tr></tbody></table></div>
+<div class="callout callout-info">Before upgrading, make sure the target chip capacity, the application start address and the <code>slboot</code><br />layout all match. If any one of the three does not match, slboot's move or jump will fail.</div>
+<hr />
+<h2 id="en-h-6">5. Building</h2>
+<h3 id="en-h-7">Keil MDK5</h3>
+<p>Open <code>slb_ota.uvprojx</code>; the build outputs:</p>
+<ul><li><code>Objects/slb_ota.axf</code></li><li><code>Objects/slb_ota.hex</code> (project option <code>CreateHexFile=1</code>)</li><li><code>bin/slb_ota.hex</code> (generated by <code>fromelf --i32combined</code>; the <code>bin/</code> directory is created by the build)</li><li><code>slb_ota.asm</code> (disassembly generated by <code>fromelf</code> in the project directory)</li></ul>
+<h3 id="en-h-8">GCC</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd gcc
+make -j</code></pre></div>
+<p>Outputs <code>gcc/output/sbp.elf</code>, <code>sbp.bin</code>, <code>sbp.ihex</code>.</p>
+<div class="callout callout-warn"><strong>Note (Keil vs. GCC macro differences)</strong>: <code>gcc/Makefile</code> currently defines <code>-DPHY_SLB_OTA_ENABLE=1</code><br />without <code>-DPHY_OTA_ENABLE</code>, whereas PPSP service registration in <code>source/simpleBLEPeripheral.c</code> is<br />guarded by <code>#ifdef PHY_OTA_ENABLE</code>. In addition, <code>components/gcc/components.cflags</code> sets<br /><code>CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP</code> by default. If you build the PPSP OTA demo with GCC, add<br /><code>-DPHY_OTA_ENABLE</code> (and adjust <code>CFG_SLEEP_MODE</code> if needed), or use the Keil project.</div>
+<hr />
+<h2 id="en-h-9">6. Flashing and Upgrade Flow</h2>
+<ol><li><strong>First flash</strong>: flash <code>slboot</code> first, then this application (with the PHY62xx download tool, following the SLB partitions).</li><li><strong>Subsequent upgrades</strong>: handled automatically by this flow
+      <div class="flow flow-grid">
+        <span class="flow-step"><span class="n">1</span>Phone connects</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">2</span>Deliver image</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">3</span>Write exchange area</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">4</span>Send reset</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">5</span>Soft-reset (3s)</span><span class="flow-arrow">→</span>
+        <span class="flow-step"><span class="n">6</span>slboot applies</span>
+      </div>
+    </li><li>You can also use the packing method from <code>../multiconn/ota.py</code> (CRC16 + split at <span class="hl"><code>0x4000</code></span>) to generate OTA images.</li></ol>
+<hr />
+<h2 id="en-h-10">7. Directory Structure</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>slb_ota/
+├── main.c                     # Application entry
+├── source/
+│   ├── simpleBLEPeripheral.c/.h   # Main application logic (includes the PPSP OTA integration changes)
+│   ├── SimpleBLEPeripheral_Main.c # Task initialisation
+│   ├── halPeripheral.c/.h         # Peripheral initialisation
+│   ├── sbpProfile_ota.c/.h        # SimpleProfile
+│   └── OSAL_SimpleBLEPeripheral.c # OSAL task table
+├── slb_ota.uvprojx            # Keil project
+├── gcc/                       # GCC build (Makefile, sbp.ld)
+├── scatter_load.sct           # Memory layout
+├── ram.ini / ram_xip.ini      # Debug initialisation scripts
+├── readme.txt                 # (Empty upstream file, kept)
+└── RTE/Device/ARMCM0/         # Startup files</code></pre></div>
+<hr />
+<h2 id="en-h-11">8. Notes</h2>
+<ul><li>The OTA protocol in this example is implemented by the SDK's <strong>PPSP service</strong>; the phone side must use a PPSP-capable upgrade tool — an ordinary BLE serial terminal cannot complete the upgrade.</li><li>If you change <code>scatter_load.sct</code>, the application start address or the partition sizes, you must update <code>slboot</code> accordingly, otherwise the jump / move will fail.</li><li>If you only need a UART serial-port upgrade, see the <code>AT+UARTOTA</code> + <code>ota.py</code> approach in <code>../multiconn</code>.</li></ul>
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

@@ -36,6 +36,7 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 │       ├── slb_ota/       # SLB OTA application example (works with slboot)
 │       └── slboot/        # SLB OTA bootloader
 ├── scripts/               # Repository maintenance scripts
+├── docs/                  # Flashing guides & images (PB-03F_Flashing_Guide.md / .html)
 ├── README.md              # English (default)
 ├── README.zh-CN.md        # Chinese
 └── release_note.md

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>multiconn（主从一体） | multiconn (Dual-Role)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item active" href="README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+          <div class="hero">
+  <div class="hero-kicker">BLE 主从一体 · AT · 透传 · Xmodem</div>
+  <h1 id="zh-h-1">multiconn —— BLE 多连接（主从一体）示例</h1>
+  <p class="hero-sub">一颗 PHY62xx 同时作为 BLE 从机与主机运行：从机侧提供 GATT / BLE-UART 服务，主机侧扫描并连接目标地址，建链后自动完成 MTU 交换、DLE 与服务发现。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">角色</span><span class="meta-v">主从一体</span></div>
+    <div class="meta-item"><span class="meta-k">并发连接</span><span class="meta-v">1 从机 + 1 主机</span></div>
+    <div class="meta-item"><span class="meta-k">AT UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
+    <div class="meta-item"><span class="meta-k">ATT MTU</span><span class="meta-v">247</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/multiconn</code></td></tr><tr><td>工程文件</td><td><code>multiconn/multiconn.uvprojx</code>（Keil MDK5 / ARMCC V5.06）</td></tr><tr><td>构建支持</td><td>Keil（本示例暂未提供 gcc/Makefile）</td></tr></tbody></table></div>
+<hr />
+<h2 id="zh-h-2">一、示例概述</h2>
+<p>一颗 PHY62xx 同时扮演 BLE <strong>从机（Peripheral / Slave）</strong>与<strong>主机（Central / Master）</strong>的“主从一体”多连接示例：</p>
+<ul><li><strong>从机侧</strong>：可连接广播，注册 GAP / GATT / MultiProfile / BLE-UART 服务；</li><li><strong>主机侧</strong>：扫描并连接“配置地址列表”中的从机，建链后自动完成 MTU 交换（本项目 247）、DLE、服务发现（SDP）并写通知 CCCD；</li><li><strong>多角色任务调度</strong>（<code>multi_schedule</code>）：统一调度广播 / 扫描 / 建链节点，调度节拍 <strong>20ms</strong>，建链超时 <strong>10s</strong>（<code>multi_schedule.h</code> 的 <code>MULTI_SCH_DELAY</code>、<code>CONNECT_MAX_TIME</code>）；</li><li><strong>LE 2M PHY</strong>：<code>user_ble_phy.c</code> 在启动时使能控制器 2M 特性，并在从机建链后主动发起 <code>HCI_LE_Set_PHY</code> 请求（对端需支持并接受，否则保持 1M）。</li></ul>
+<p>默认容量（<code>components/profiles/multiRole/multi.h</code> + 工程编译宏，<code>SBCMC_ENABLE</code> 未定义时）：</p>
+<div class="table-wrap"><table><thead><tr><th>宏</th><th>值</th><th>说明</th></tr></thead><tbody><tr><td><code>MAX_CONNECTION_NUM</code></td><td>2</td><td>总连接数</td></tr><tr><td><code>MAX_CONNECTION_SLAVE_NUM</code></td><td>1</td><td>可并发的从机（广播）链路数</td></tr><tr><td><code>MAX_CONNECTION_MASTER_NUM</code></td><td>1</td><td>可并发的中央（扫描/建链）链路数</td></tr><tr><td><code>MAX_NUM_LL_CONN</code></td><td>2</td><td>工程 Define 指定</td></tr><tr><td><code>MTU_SIZE</code></td><td>247</td><td>工程 Define 指定</td></tr></tbody></table></div>
+<p>用户新增代码全部位于 <code>source/user_define</code>，按“<strong>低耦合、高内聚</strong>”原则组织，<strong>不改动 <code>components/</code> 下 SDK 源码</strong>：</p>
+<ul><li><strong>AT 命令框架</strong>：AT 串口查询 / 控制 / 固件升级；</li><li><strong>应用事件层</strong>：BLE 连接 / 断开事件通过发布-订阅解耦上报；</li><li><strong>BLE 串口透传服务</strong>：类似 HM-10 的 BLE-UART；</li><li><strong>透明传输模式</strong>（<code>AT+RAW</code>）：下行数据走 UART TX <strong>DMA 环形缓冲</strong>，降低 CPU/ISR 压力；</li><li><strong>UART Xmodem 固件升级</strong>：用户代码仅做桥接，复用 SDK 的 <code>xmodem_service</code>；</li><li><strong>LE 2M PHY 请求</strong>（<code>user_ble_phy.c</code>）；</li><li><strong>现场调试探针</strong>（<code>log/dbg_probe.c</code>）：默认关闭（<code>DBG_PROBE_ENABLE 0</code>），量产前无需删除。</li></ul>
+<hr />
+<h2 id="zh-h-3">二、硬件与引脚</h2>
+<p>至少需要 <strong>2 台 PHY62xx</strong>（如 PB-03 / PHY6222 模块）才能演示主机与从机互连。</p>
+<p>引脚与波特率集中在 <code>source/user_define/user_serial.h</code>：</p>
+<div class="table-wrap"><table><thead><tr><th>功能</th><th>引脚</th><th>说明</th></tr></thead><tbody><tr><td>AT UART（UART1）</td><td><span class="hl">P9 = TX，P10 = RX</span></td><td><strong>@ <span class="hl">1000000</span> 8N1</strong>（控制与数据口）</td></tr><tr><td>LOG UART（UART0）</td><td>P32 = TX，P33 = RX</td><td>@ <span class="hl">1000000</span>（LOG 输出，仅 QFN32 封装有引脚）</td></tr><tr><td>SWD 下载/调试</td><td>P02 / P03</td><td></td></tr><tr><td>RF 直测入口</td><td>P20 上电为高电平</td><td>进入 <code>rf_phy_direct_test()</code></td></tr></tbody></table></div>
+<div class="callout callout-info"><strong>说明</strong><br />- AT 串口需与上位机<strong>交叉相连</strong>（TX↔RX、共地），波特率 <span class="hl">1000000</span>。<br />- 修改 <code>USER_AT_UART_BAUD</code> 后，上位机与 <code>ota.py --at-baud</code> 都要同步修改，否则会出现乱码 / 升级握手失败。<br />- Xmodem 升级的<strong>数据段</strong>波特率另由 <code>USER_XMODEM_DATA_BAUD</code> 控制，默认 <span class="hl">500000</span>（见第八节）。<br />- LOG 串口为 1M 波特；调试板上没有 P32/P33 时忽略 LOG 输出即可。</div>
+<hr />
+<h2 id="zh-h-4">三、从机侧 GATT 服务（作为 Peripheral 广播时对外提供）</h2>
+<ul><li>设备名（GATT Device Name）：<code>Simple BLE MultiRole</code></li><li>广播应答包名称：<code>Multi-Role&lt;idx&gt;</code>（<code>&lt;idx&gt;</code> 为广播节点索引，0~9）</li></ul>
+<p>实际注册的服务（<code>multi_role.c</code> 中 <code>SimpleBLEPeripheral_Init</code> 等价流程）：</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>服务</th><th>UUID / 定义位置</th><th>特征</th></tr></thead><tbody><tr><td>1</td><td>Generic Access</td><td>GAP（<code>GGS_AddService</code>）</td><td>Device Name / Appearance 等</td></tr><tr><td>2</td><td>Generic Attribute</td><td>GATT（<code>GATTServApp_AddService</code>）</td><td>Service Changed</td></tr><tr><td>3</td><td>MultiProfile</td><td><code>components/profiles/multiRole/multiRoleProfile.c</code></td><td>Char1：<code>6E400002-B5A3-F393-E0A9-E50E24DC4179</code>，<strong>Write</strong><br />Char2：<code>6E400003-B5A3-F393-E0A9-E50E24DC4179</code>，<strong>Read + Notify</strong></td></tr><tr><td>4</td><td>BLE UART Vendor Service</td><td><code>55535343-FE7D-4AE5-8FA9-9FAFD205E455</code></td><td>Char1 <code>49535343-8841-43F4-A8D4-ECBE34729BB3</code>：Write + WriteWithoutResp（RX）<br />Char2 <code>49535343-1E4D-4BD9-BA61-23C647249616</code>：Read + Notify（TX）</td></tr></tbody></table></div>
+<div class="callout callout-warn"><strong>注意事项</strong><br />- 本示例<strong>没有注册 Device Information Service</strong>，也<strong>没有注册 OTA App 服务</strong>（工程未定义<br />  <code>PHY_OTA_ENABLE</code>，<code>ota_app_AddService()</code> 被编译掉）。<br />- MultiProfile 的服务 UUID 在 <code>multiRoleProfile.c</code> 中按“大端书写”<br />  （数组为 <code>6E 40 00 01 B5 A3 F3 93 E0 A9 E5 0E 24 DC 41 79</code>），而 SDK 的 128 位 UUID<br />  惯例是<strong>小端存储</strong>（同文件的 Char1/Char2 即为小端）。按小端解析，服务 UUID 会显示为<br />  <code>7941DC24-0EE5-A9E0-93F3-A3B50100406E</code>。连接/过滤时请以手机端实际扫描结果为准。<br />- 服务 3 的 Char1 写入会回调 <code>multiRole_ProfileCBs</code>；Char2 用于通知。<br />- ATT MTU 最大 <span class="hl">247</span>（工程 Define <code>MTU_SIZE=247</code>）。</div>
+<hr />
+<h2 id="zh-h-5">四、主机侧连接行为</h2>
+<p>主机上电后周期性扫描，<strong>仅当</strong>发现设备的 MAC 命中“配置地址列表”且尚未建链时，才把该地址加入待连接列表，随后由调度器发起连接。建链成功后自动执行：</p>
+<div class="callout callout-info">MTU 交换 → DLE → 服务发现（SDP）→ 对具备 Notify 属性的特征写 CCCD 使能通知</div>
+<ul><li><strong>目标从机 MAC 列表</strong>：<code>multi_role.c</code> 的 <code>multiRoleAPP_ScIn_Init()</code>，<code>addr[]</code> 按 <strong>LSB-first</strong> 存放。默认 <code>addr[0] = 0x66 + i</code>，i=0 时对应 MAC <span class="hl"><code>66:66:89:56:45:66</code></span>，请改成对端模块实际地址。</li><li>演示时建议把从机设备设为公开地址，并保证该地址在主机列表内。</li><li>连接 / 断开 / 建链失败均带超时与自动重扫机制，详见 <code>multi_schedule.c</code>。</li><li>广播、扫描、建链参数通过 <code>GAPMultiRole_SetParameter</code> / <code>GAP_SetParamValue</code> 配置，默认值集中在 <code>multi_role.c</code> 顶部。</li></ul>
+<hr />
+<h2 id="zh-h-6">五、AT 命令（AT UART，回车换行结尾，命令名不分大小写）</h2>
+<p><strong>通用响应</strong></p>
+<ul><li>成功 → <code>\r\nOK\r\n</code></li><li>失败 → <code>\r\nERROR\r\n</code>（命令处理函数返回非 0）</li><li>中间响应 → <code>\r\n&lt;内容&gt;\r\n</code></li></ul>
+<p><strong>命令表</strong>（<code>source/user_define/user_at_cmd.c</code> 的 <code>g_user_at_cmd_table[]</code>，共 9 条）</p>
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>说明</th></tr></thead><tbody><tr><td><code>AT+HELP</code></td><td>列出全部可用命令及其说明</td></tr><tr><td><code>AT+VERSION</code></td><td>返回 <code>+VERSION:PB-03-SDK-V3.1.5,AT-v1.0</code></td></tr><tr><td><code>AT+ECHO[=on|off]</code></td><td><strong>演示用桩函数</strong>：查询返回 <code>+ECHO:on</code>，设置返回 <code>+ECHO:ok</code>，目前不会真正切换回显</td></tr><tr><td><code>AT+SET=&lt;key&gt;,&lt;value&gt;</code></td><td><strong>演示用命令</strong>：校验参数并回显 <code>+SET:&lt;key&gt;=&lt;value&gt;</code>，不持久化；无参数时返回默认值</td></tr><tr><td><code>AT+RAW</code></td><td>进入透明传输模式（详见下文）</td></tr><tr><td><code>AT+FLASHTEST</code></td><td>读取 Flash JEDEC ID → <code>+FLASHTEST:256K</code> / <code>512K</code> / <code>UNKNOWN</code></td></tr><tr><td><code>AT+STAT</code></td><td>查询透明模式下行计数：<code>+STAT:RX=&lt;n&gt;,UART=&lt;n&gt;,DROP=&lt;n&gt;,DCNT=&lt;n&gt;,DRX=&lt;n&gt;,RFULL=&lt;n&gt;</code>；<code>AT+STAT=0</code> 清零</td></tr><tr><td><code>AT+RST</code></td><td>软件复位（先回 <code>+RST:OK</code> 再复位）</td></tr><tr><td><code>AT+UARTOTA[=&lt;hex-len&gt;]</code></td><td>进入 UART Xmodem 固件升级（配合上位机 <code>ota.py</code>）</td></tr></tbody></table></div>
+<div class="callout callout-info"><code>AT+STAT</code> 字段含义：<code>RX</code> = BLE 回调收到的字节数，<code>UART</code> = 写入 UART TX 环的字节数，<br /><code>DROP</code> / <code>DCNT</code> = 环满被丢弃的字节数 / 次数，<code>DRX</code> = 首次丢弃时的 RX 计数，<br /><code>RFULL</code> = DMA 环满计数。查询前请先退出透明模式。</div>
+<p><strong>新增 AT 命令三步法</strong>（详见 <code>user_at_cmd.h</code> 与 <code>user_at_cmd.c</code> 文件头）</p>
+<ol><li>实现 handler：<code>int handler(uint8_t argc, uint8_t* argv[])</code>；</li><li>在 <code>g_user_at_cmd_table[]</code> 增加一项；</li><li>重新编译。</li></ol>
+<p><strong>事件 / 主动上报</strong>（无请求时模块主动发出）</p>
+<div class="table-wrap"><table><thead><tr><th>上报</th><th>格式</th><th>说明</th></tr></thead><tbody><tr><td>上电横幅</td><td><code>+BOOT:PB-03-SDK-V3.1.5,FIR-V1.0,reset=&lt;n&gt;</code></td><td><code>&lt;n&gt;</code> 为十进制复位原因</td></tr><tr><td>建链</td><td><code>+EVENT:BLE_CONNECTED,&lt;handle&gt;,&lt;role&gt;,&lt;perIdx&gt;</code></td><td></td></tr><tr><td>断链</td><td><code>+EVENT:BLE_DISCONNECTED,&lt;handle&gt;,&lt;role&gt;,&lt;perIdx&gt;,&lt;reason&gt;</code></td><td>reason 为 2 位十六进制</td></tr><tr><td>数据</td><td><code>+DATA,&lt;handle&gt;,&lt;len&gt;,&lt;HEX&gt;</code></td><td>BLE 串口服务收到对端数据</td></tr></tbody></table></div>
+<div class="callout callout-info"><code>&lt;handle&gt;</code> 为连接句柄（4 位十六进制）；<code>&lt;len&gt;</code> 为字节数；<code>&lt;HEX&gt;</code> 为 <code>2×len</code> 的十六进制串。</div>
+<p><strong>透明传输模式（<code>AT+RAW</code>）</strong></p>
+<ul><li>进入后 AT 命令解析暂停，BLE 下行数据（对端写本机 BLE-UART Char1）以<strong>原始字节</strong>直接打印到 AT 串口（不再套 <code>+DATA</code> 十六进制帧）；</li><li>下行发送使用 <strong>UART TX DMA 环形缓冲</strong>（<code>user_uart_dma.c</code>，4KB 环），发送函数返回后调用方可立即复用缓冲区；</li><li>退出：在 AT 串口发送 <code>+++</code>，需满足前后各 1s 静默（guard time，见 <code>RAW_GUARD_MS</code>），成功后回 <code>\r\nOK\r\n</code>；对端断链也会自动退出；</li><li><strong>当前为单向演示（BLE → 串口）</strong>：透明模式下 AT 串口收到的普通字节不会转发给对端，需要双向透传请自行扩展。</li></ul>
+<hr />
+<h2 id="zh-h-7">六、目录结构</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>multiconn/
+├── main.c                        # 应用入口：连接/LL/大堆内存配置、RF、时钟、串口，
+│                                 #   事件层/AT/BLE-UART 注册、boot 横幅、P20 直测
+├── source/
+│   ├── multi_role/               # 多角色核心（源自 SDK 多连接示例）
+│   │   ├── multi_role.c/.h       #   BLE 任务与角色流程、GATT 服务注册、广播/扫描/建链回调
+│   │   ├── multi_schedule.c/.h   #   广播/扫描/建链节点 20ms 调度器
+│   │   ├── multi_timer.c/.h      #   多角色软定时器
+│   │   └── OSAL_multi_role.c     #   OSAL 任务表与初始化（含 user_xmodem 任务）
+│   └── user_define/              # 用户新增代码层（本示例重点）
+│       ├── user_serial.c/.h      #   串口管脚/波特率集中定义与初始化
+│       ├── user_at.c/.h          #   AT 框架：解析/分发/响应，不含具体命令
+│       ├── user_at_cmd.c/.h      #   AT 具体命令、+EVENT/+DATA 上报、透明传输、+STAT
+│       ├── app_event.c/.h        #   BLE 事件发布-订阅薄层（multi_role → AT 解耦）
+│       ├── uart_service.c/.h     #   从机 BLE-UART 服务
+│       ├── user_xmodem.c/.h      #   UART Xmodem 升级桥（转 OSAL 任务调 xmodem_service）
+│       ├── user_uart_dma.c/.h    #   透明模式 UART TX DMA 环形缓冲
+│       ├── user_ble_phy.c/.h     #   LE 2M PHY 使能与建链后请求
+│       ├── report.md             #   对端 GATT 测试报告（参考，非代码）
+│       └── log/
+│           ├── dbg_probe.c/.h    #   栈水位 / OSAL 堆 / 连接槽调试探针（默认关闭）
+│           └── PORTING.md        #   探针移植说明
+├── multiconn.uvprojx             # Keil 工程
+├── ram.ini / scatter_load.sct    # 内存布局
+├── ota.py                        # Xmodem 升级工具（打包 + 发送）
+└── ota.bin                       # 预置示例 OTA 镜像（可直接用于测试 `ota.py send`）</code></pre></div>
+<p><strong>架构关系（数据流简图）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>multi_role.c（BLE 事件）─► app_event(发布) ─► user_at_cmd（+EVENT 上报）
+对端写 BLE-UART Char1 ──► uart_service(RxCB) ─► user_at_cmd（+DATA 或透明模式原始字节）
+                                                       └─► user_at_uart_send ─► user_uart_dma（DMA 环）
+AT+UARTOTA            ──► user_xmodem ─► xmodem_service（写交换区 + 软复位）</code></pre></div>
+<hr />
+<h2 id="zh-h-8">七、编译与烧录</h2>
+<ol><li>Keil MDK5 打开 <code>multiconn.uvprojx</code>，直接编译（Device: ARMCM0，ARMCC V5.06）。</li><li>代码 / 内存布局按 SDK <strong>SLB 引导方案</strong>：包含 RAM 常驻代码段 + Flash XIP 段（见 <code>scatter_load.sct</code> / <code>ram.ini</code>），工程宏带 <code>PHY_SLB_OTA_ENABLE</code>；<strong>首次烧录请沿用 SDK 常规流程（bootloader + App）</strong>，参考 PHY62xx 下载工具与 SDK 烧录说明，地址 / 分区细节以 scatter 与烧录文档为准。</li><li>之后固件迭代可直接走第八节的 UART Xmodem 升级，无需再开下载器。</li></ol>
+<hr />
+<h2 id="zh-h-9">八、UART Xmodem 固件升级（ota.py）</h2>
+<p><strong>原理</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>上位机串口发 AT+UARTOTA → 设备暂停 BLE 射频（USER_XMODEM_PAUSE_RADIO=1）
+→ 上位机切到数据波特率 → xmodem(1K) 传镜像
+→ EOT 后设备把镜像写入 SLB 交换区并打 &quot;OTAF&quot; 标记
+→ 软复位，bootloader（slboot）自动搬移并运行新固件</code></pre></div>
+<p><code>ota.py</code> 合并了打包与发送，AT / 数据段波特率均可命令行配置。</p>
+<p><strong>1) 只打包（hex → OTA bin）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>python ota.py build &lt;app.hex&gt; [-o 输出.bin]</code></pre></div>
+<ul><li>例：<code>python ota.py build Objects\multiconn.hex -o Objects\multiconn_ota.bin</code></li><li>打包算法与 <code>slboot/ooo_bin.py</code> 一致（CRC16 0xA001），并把 &gt;16KB 的分区按 <code>0x4000</code> 切分，规避 SLBoot 分区上限。</li></ul>
+<p><strong>2) 只发送（已打包的 bin → 设备）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>python ota.py send &lt;ota.bin&gt; -p &lt;COM口&gt; [--at-baud 1000000] [--data-baud 500000] [--delay-ms 0]</code></pre></div>
+<p><strong>3) 打包并立即发送</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>python ota.py flash &lt;app.hex&gt; -p &lt;COM口&gt; [-o 输出.bin] [--at-baud ...] [--data-baud ...] [--delay-ms ...]</code></pre></div>
+<ul><li>例：<code>python ota.py flash Objects\multiconn.hex -p COM5</code></li></ul>
+<p><strong>参数说明</strong></p>
+<div class="table-wrap"><table><thead><tr><th>参数</th><th>默认</th><th>说明</th></tr></thead><tbody><tr><td><code>--at-baud</code></td><td><code>1000000</code></td><td>发 <code>AT+UARTOTA</code> 的波特率，须与固件 <code>USER_AT_UART_BAUD</code> 一致</td></tr><tr><td><code>--data-baud</code></td><td><code>500000</code></td><td>Xmodem 数据段波特率，须与固件 <code>USER_XMODEM_DATA_BAUD</code> 一致</td></tr><tr><td><code>--delay-ms</code></td><td><code>0</code></td><td>每块发送后的额外延时，规避“长帧 + Flash 擦除边界”丢帧</td></tr></tbody></table></div>
+<ul><li><code>--data-baud 500000</code> = 快路径，要求固件 <code>USER_XMODEM_PAUSE_RADIO=1</code>（本示例默认开启，避免浅 UART1 FIFO 溢出丢帧）；</li><li><code>--data-baud 115200</code> = 兜底路径（不要求停射频）；</li><li>固件里改了两个波特率宏以后，脚本用对应命令行参数匹配即可，无需再改脚本。</li></ul>
+<p><strong>Python 依赖</strong>：<code>pyserial</code>、<code>xmodem</code>（<code>pip install pyserial xmodem</code>）；只做 <code>build</code> 时无需安装。</p>
+<hr />
+<h2 id="zh-h-10">九、常用改动点速查</h2>
+<div class="table-wrap"><table><thead><tr><th>需求</th><th>修改位置</th></tr></thead><tbody><tr><td>改容量 / 角色数</td><td>在工程 Define 加 <code>SBCMC_ENABLE=1</code> 可无侵入切到 8 主 / 0 从；如需自定义角色数，须改 <code>components/profiles/multiRole/multi.h</code>（<code>MAX_CONNECTION_NUM</code> / <code>MAX_CONNECTION_SLAVE_NUM</code>，注意会改动上游 <code>components/</code> 并触发 <code>check-sdk-pristine.sh</code> 告警），并同步更新工程 Define <code>MAX_NUM_LL_CONN</code></td></tr><tr><td>改串口 / 波特率</td><td><code>source/user_define/user_serial.h</code></td></tr><tr><td>改设备名 / 广播名</td><td><code>multi_role.c</code> 的 <code>multiRoleAPP_AdvInit()</code>（<code>simpleBLEDeviceName</code>）与 <code>multiRole_setup_adv_scanRspData()</code>（<code>gapMultiRole_ScanRspData[]</code>）</td></tr><tr><td>改主机目标地址</td><td><code>multi_role.c</code> 的 <code>multiRoleAPP_ScIn_Init()</code>，<code>addr[]</code>（LSB-first）</td></tr><tr><td>改连接参数 / 扫描</td><td><code>multi_role.c</code> 顶部 <code>DEFAULT_*</code> 宏</td></tr><tr><td>关闭 / 调整 2M PHY</td><td><code>source/user_define/user_ble_phy.h</code>（<code>USER_BLE_PHY_REQUEST_2M</code>、延时与重试）</td></tr><tr><td>加 AT 命令</td><td><code>source/user_define/user_at_cmd.c</code>（三步法，见第五节）</td></tr><tr><td>打开调试探针</td><td><code>source/user_define/log/dbg_probe.h</code>（<code>DBG_PROBE_ENABLE</code> 改为 1）</td></tr><tr><td>内存配置</td><td><code>main.c</code>：<code>g_pConnectionBuffer</code> / <code>g_largeHeap</code> / <code>g_llLinkHeap</code>（注意 <code>LL_LINKBUF_CFG_NUM</code>、<code>LL_PKT_BUFSIZE</code> 与连接数的匹配）</td></tr></tbody></table></div>
+<hr />
+<h2 id="zh-h-11">十、版本与修订</h2>
+<p>对应 SDK <code>release_note.md</code> 中 <code>[example] ble_multi</code> 3.1.5 变更，以及本示例的历史提交：</p>
+<ul><li>连接创建移入 <code>pfnEachScan</code> 回调处理；取消 <code>AT+BLECONNECT</code>，改为自动建链；</li><li>增加建链超时机制；多角色调度节拍 500ms → 20ms；</li><li>主机写 CCCD 处理优化（数据 + 事件处理）；修复大堆使用错误；</li><li>新增 UART Xmodem 固件升级并重构升级流程（停射频 + OSAL 任务上下文启动）；</li><li>新增 AT 命令框架 / 事件层 / BLE-UART 服务 / 透明传输（<code>AT+RAW</code>）；</li><li>透明模式下行改用 UART TX DMA 环形缓冲，新增 <code>AT+STAT</code> 计数诊断；</li><li>新增 LE 2M PHY 使能与从机建链后请求；</li><li>新增 <code>dbg_probe</code> 现场调试探针（默认关闭）。</li></ul>
+        </div>
+        <div data-lang="en" id="doc-en">
+          <div class="hero">
+  <div class="hero-kicker">Dual role · AT · Transparent UART · Xmodem</div>
+  <h1 id="en-h-1">multiconn — BLE Multi-Connection (Dual Role) Example</h1>
+  <p class="hero-sub">A single PHY62xx runs as both a BLE peripheral and a central: the peripheral exposes GATT / BLE-UART services, while the central scans for and connects to the configured target, then performs MTU exchange, DLE and service discovery.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Role</span><span class="meta-v">Peripheral + Central</span></div>
+    <div class="meta-item"><span class="meta-k">Links</span><span class="meta-v">1 slave + 1 master</span></div>
+    <div class="meta-item"><span class="meta-k">AT UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
+    <div class="meta-item"><span class="meta-k">ATT MTU</span><span class="meta-v">247</span></div>
+    <div class="meta-item"><span class="meta-k">Build</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/multiconn</code></td></tr><tr><td>Project file</td><td><code>multiconn/multiconn.uvprojx</code> (Keil MDK5 / ARMCC V5.06)</td></tr><tr><td>Build support</td><td>Keil (this example does not provide a gcc/Makefile)</td></tr></tbody></table></div>
+<hr />
+<h2 id="en-h-2">1. Overview</h2>
+<p>A single PHY62xx acts as both a BLE <strong>peripheral (slave)</strong> and a <strong>central (master)</strong> at the same time:</p>
+<ul><li><strong>Peripheral side</strong>: connectable advertising; registers GAP / GATT / MultiProfile / BLE-UART services;</li><li><strong>Central side</strong>: scans and connects to the slaves in the configured address list, then automatically performs MTU exchange (247 in this project), DLE, service discovery (SDP) and writes the CCCD to enable notifications;</li><li><strong>Multi-role task scheduling</strong> (<code>multi_schedule</code>): one scheduler drives the advertising / scanning / connection nodes; tick <strong>20 ms</strong>, connection timeout <strong>10 s</strong> (<code>MULTI_SCH_DELAY</code>, <code>CONNECT_MAX_TIME</code> in <code>multi_schedule.h</code>);</li><li><strong>LE 2M PHY</strong>: <code>user_ble_phy.c</code> enables the controller's 2M feature at startup and, after the peripheral link is established, actively sends <code>HCI_LE_Set_PHY</code> (the peer must support and accept it, otherwise 1M is kept).</li></ul>
+<p>Default capacities (<code>components/profiles/multiRole/multi.h</code> plus project defines, with <code>SBCMC_ENABLE</code> undefined):</p>
+<div class="table-wrap"><table><thead><tr><th>Macro</th><th>Value</th><th>Description</th></tr></thead><tbody><tr><td><code>MAX_CONNECTION_NUM</code></td><td>2</td><td>Total connections</td></tr><tr><td><code>MAX_CONNECTION_SLAVE_NUM</code></td><td>1</td><td>Concurrent peripheral (advertising) links</td></tr><tr><td><code>MAX_CONNECTION_MASTER_NUM</code></td><td>1</td><td>Concurrent central (scan/connect) links</td></tr><tr><td><code>MAX_NUM_LL_CONN</code></td><td>2</td><td>Set by project defines</td></tr><tr><td><code>MTU_SIZE</code></td><td>247</td><td>Set by project defines</td></tr></tbody></table></div>
+<p>All new user code lives under <code>source/user_define</code>, organised for <strong>low coupling and high cohesion</strong>, and <strong>does not modify SDK sources under <code>components/</code></strong>:</p>
+<ul><li><strong>AT command framework</strong>: AT UART query / control / firmware upgrade;</li><li><strong>Application event layer</strong>: BLE connect / disconnect events are reported through a publish-subscribe layer;</li><li><strong>BLE transparent UART service</strong>: an HM-10-like BLE-UART;</li><li><strong>Transparent mode</strong> (<code>AT+RAW</code>): downlink data goes through a <strong>UART TX DMA ring buffer</strong>, reducing CPU/ISR load;</li><li><strong>UART Xmodem firmware upgrade</strong>: user code only bridges to the SDK's <code>xmodem_service</code>;</li><li><strong>LE 2M PHY request</strong> (<code>user_ble_phy.c</code>);</li><li><strong>Field debug probe</strong> (<code>log/dbg_probe.c</code>): disabled by default (<code>DBG_PROBE_ENABLE 0</code>), so nothing needs to be removed for production.</li></ul>
+<hr />
+<h2 id="en-h-3">2. Hardware and Pins</h2>
+<p>At least <strong>two PHY62xx</strong> devices (e.g. PB-03 / PHY6222 modules) are required to demonstrate central-peripheral interconnect.</p>
+<p>Pins and baud rates are defined in <code>source/user_define/user_serial.h</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Function</th><th>Pins</th><th>Description</th></tr></thead><tbody><tr><td>AT UART (UART1)</td><td><span class="hl">P9 = TX, P10 = RX</span></td><td><strong>@ <span class="hl">1000000</span> 8N1</strong> (control and data port)</td></tr><tr><td>LOG UART (UART0)</td><td>P32 = TX, P33 = RX</td><td>@ <span class="hl">1000000</span> (log output; only bonded on QFN32 packages)</td></tr><tr><td>SWD download/debug</td><td>P02 / P03</td><td></td></tr><tr><td>RF direct-test entry</td><td>P20 high at power-up</td><td>enters <code>rf_phy_direct_test()</code></td></tr></tbody></table></div>
+<div class="callout callout-warn"><strong>Notes</strong><br />- The AT UART must be <strong>cross-connected</strong> to the host (TX↔RX, common ground), at <span class="hl">1000000</span> baud.<br />- If you change <code>USER_AT_UART_BAUD</code>, update both the host tool and <code>ota.py --at-baud</code>, otherwise you get garbage or a failed upgrade handshake.<br />- The <strong>data-phase</strong> baud rate of the Xmodem upgrade is controlled separately by <code>USER_XMODEM_DATA_BAUD</code>, default <span class="hl">500000</span> (see section 8).<br />- The LOG UART runs at 1 Mbps; if P32/P33 are not available on your board, simply ignore the log output.</div>
+<hr />
+<h2 id="en-h-4">3. Peripheral GATT Services (offered while advertising)</h2>
+<ul><li>GATT device name: <code>Simple BLE MultiRole</code></li><li>Scan response name: <code>Multi-Role&lt;idx&gt;</code> (<code>&lt;idx&gt;</code> is the advertising node index, 0–9)</li></ul>
+<p>Services actually registered (<code>SimpleBLEPeripheral_Init</code> equivalent flow in <code>multi_role.c</code>):</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Service</th><th>UUID / Definition</th><th>Characteristics</th></tr></thead><tbody><tr><td>1</td><td>Generic Access</td><td>GAP (<code>GGS_AddService</code>)</td><td>Device Name / Appearance, etc.</td></tr><tr><td>2</td><td>Generic Attribute</td><td>GATT (<code>GATTServApp_AddService</code>)</td><td>Service Changed</td></tr><tr><td>3</td><td>MultiProfile</td><td><code>components/profiles/multiRole/multiRoleProfile.c</code></td><td>Char1: <code>6E400002-B5A3-F393-E0A9-E50E24DC4179</code>, <strong>Write</strong><br />Char2: <code>6E400003-B5A3-F393-E0A9-E50E24DC4179</code>, <strong>Read + Notify</strong></td></tr><tr><td>4</td><td>BLE UART Vendor Service</td><td><code>55535343-FE7D-4AE5-8FA9-9FAFD205E455</code></td><td>Char1 <code>49535343-8841-43F4-A8D4-ECBE34729BB3</code>: Write + WriteWithoutResp (RX)<br />Char2 <code>49535343-1E4D-4BD9-BA61-23C647249616</code>: Read + Notify (TX)</td></tr></tbody></table></div>
+<div class="callout callout-warn"><strong>Notes</strong><br />- This example <strong>does not register the Device Information Service</strong>, nor an OTA App service (<code>PHY_OTA_ENABLE</code> is not defined in the project, so <code>ota_app_AddService()</code> is compiled out).<br />- The MultiProfile service UUID is written <strong>big-endian</strong> in <code>multiRoleProfile.c</code><br />  (the array is <code>6E 40 00 01 B5 A3 F3 93 E0 A9 E5 0E 24 DC 41 79</code>), while the SDK's 128-bit UUID<br />  convention is <strong>little-endian storage</strong> (Char1/Char2 in the same file are little-endian). Parsed as little-endian,<br />  the service UUID shows as <code>7941DC24-0EE5-A9E0-93F3-A3B50100406E</code>. When connecting/filtering, rely on the actual scan result from the phone.<br />- Writes to Char1 of service 3 invoke <code>multiRole_ProfileCBs</code>; Char2 is used for notifications.<br />- Max ATT MTU is <span class="hl">247</span> (project define <code>MTU_SIZE=247</code>).</div>
+<hr />
+<h2 id="en-h-5">4. Central Connection Behaviour</h2>
+<p>After power-up the central scans periodically. <strong>Only</strong> when a device's MAC matches the configured address list and no link exists yet is that address added to the pending list; the scheduler then initiates the connection. Once connected it automatically performs:</p>
+<div class="callout callout-info">MTU exchange → DLE → service discovery (SDP) → write CCCD on characteristics with the Notify property</div>
+<ul><li><strong>Target slave MAC list</strong>: <code>multiRoleAPP_ScIn_Init()</code> in <code>multi_role.c</code>; <code>addr[]</code> is stored <strong>LSB-first</strong>. By default <code>addr[0] = 0x66 + i</code>; with i=0 this corresponds to MAC <span class="hl"><code>66:66:89:56:45:66</code></span>. Change it to the actual address of the peer module.</li><li>For demonstrations, set the peripheral to a public address and make sure that address is in the central's list.</li><li>Connect / disconnect / connection-failure are all handled with timeouts and automatic rescanning; see <code>multi_schedule.c</code>.</li><li>Advertising, scanning and connection parameters are configured via <code>GAPMultiRole_SetParameter</code> / <code>GAP_SetParamValue</code>; the defaults are at the top of <code>multi_role.c</code>.</li></ul>
+<hr />
+<h2 id="en-h-6">5. AT Commands (AT UART, CRLF-terminated, command names are case-insensitive)</h2>
+<p><strong>Common responses</strong></p>
+<ul><li>Success → <code>\r\nOK\r\n</code></li><li>Failure → <code>\r\nERROR\r\n</code> (command handler returned non-zero)</li><li>Intermediate → <code>\r\n&lt;content&gt;\r\n</code></li></ul>
+<p><strong>Command table</strong> (<code>g_user_at_cmd_table[]</code> in <code>source/user_define/user_at_cmd.c</code>, 9 commands)</p>
+<div class="table-wrap"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>AT+HELP</code></td><td>List all available commands and their descriptions</td></tr><tr><td><code>AT+VERSION</code></td><td>Returns <code>+VERSION:PB-03-SDK-V3.1.5,AT-v1.0</code></td></tr><tr><td><code>AT+ECHO[=on|off]</code></td><td><strong>Demo stub</strong>: query returns <code>+ECHO:on</code>, set returns <code>+ECHO:ok</code>; it does not actually toggle echo</td></tr><tr><td><code>AT+SET=&lt;key&gt;,&lt;value&gt;</code></td><td><strong>Demo command</strong>: validates the parameters and echoes <code>+SET:&lt;key&gt;=&lt;value&gt;</code>; not persisted; returns defaults when no arguments are given</td></tr><tr><td><code>AT+RAW</code></td><td>Enter transparent mode (see below)</td></tr><tr><td><code>AT+FLASHTEST</code></td><td>Reads the Flash JEDEC ID → <code>+FLASHTEST:256K</code> / <code>512K</code> / <code>UNKNOWN</code></td></tr><tr><td><code>AT+STAT</code></td><td>Query transparent-mode downlink counters: <code>+STAT:RX=&lt;n&gt;,UART=&lt;n&gt;,DROP=&lt;n&gt;,DCNT=&lt;n&gt;,DRX=&lt;n&gt;,RFULL=&lt;n&gt;</code>; <code>AT+STAT=0</code> clears them</td></tr><tr><td><code>AT+RST</code></td><td>Software reset (replies <code>+RST:OK</code> first, then resets)</td></tr><tr><td><code>AT+UARTOTA[=&lt;hex-len&gt;]</code></td><td>Enter UART Xmodem firmware upgrade (used with the host tool <code>ota.py</code>)</td></tr></tbody></table></div>
+<div class="callout callout-info"><code>AT+STAT</code> fields: <code>RX</code> = bytes received in the BLE callback, <code>UART</code> = bytes written into the UART TX ring,<br /><code>DROP</code> / <code>DCNT</code> = bytes / times dropped because the ring was full, <code>DRX</code> = RX count at the first drop,<br /><code>RFULL</code> = DMA ring full counter. Exit transparent mode before querying.</div>
+<p><strong>Adding an AT command in three steps</strong> (see <code>user_at_cmd.h</code> and the file header of <code>user_at_cmd.c</code>)</p>
+<ol><li>Implement the handler: <code>int handler(uint8_t argc, uint8_t* argv[])</code>;</li><li>Add an entry to <code>g_user_at_cmd_table[]</code>;</li><li>Rebuild.</li></ol>
+<p><strong>Events / unsolicited reports</strong> (sent by the module without a request)</p>
+<div class="table-wrap"><table><thead><tr><th>Report</th><th>Format</th><th>Description</th></tr></thead><tbody><tr><td>Boot banner</td><td><code>+BOOT:PB-03-SDK-V3.1.5,FIR-V1.0,reset=&lt;n&gt;</code></td><td><code>&lt;n&gt;</code> is the decimal reset reason</td></tr><tr><td>Connected</td><td><code>+EVENT:BLE_CONNECTED,&lt;handle&gt;,&lt;role&gt;,&lt;perIdx&gt;</code></td><td></td></tr><tr><td>Disconnected</td><td><code>+EVENT:BLE_DISCONNECTED,&lt;handle&gt;,&lt;role&gt;,&lt;perIdx&gt;,&lt;reason&gt;</code></td><td>reason is 2 hex digits</td></tr><tr><td>Data</td><td><code>+DATA,&lt;handle&gt;,&lt;len&gt;,&lt;HEX&gt;</code></td><td>Data received by the BLE UART service from the peer</td></tr></tbody></table></div>
+<div class="callout callout-info"><code>&lt;handle&gt;</code> is the connection handle (4 hex digits); <code>&lt;len&gt;</code> is the byte count; <code>&lt;HEX&gt;</code> is a <code>2×len</code> hex string.</div>
+<p><strong>Transparent mode (<code>AT+RAW</code>)</strong></p>
+<ul><li>AT command parsing is suspended; BLE downlink data (the peer writing to the local BLE-UART Char1) is printed as <strong>raw bytes</strong> on the AT UART (no more <code>+DATA</code> hex framing);</li><li>Downlink transmission uses a <strong>UART TX DMA ring buffer</strong> (<code>user_uart_dma.c</code>, 4 KB ring), so callers can reuse their buffer as soon as the send function returns;</li><li>Exit: send <code>+++</code> on the AT UART, with 1 s of silence before and after (guard time, see <code>RAW_GUARD_MS</code>); the reply is <code>\r\nOK\r\n</code>. A peer disconnect also exits the mode automatically;</li><li><strong>Currently one-way (BLE → UART)</strong>: in transparent mode, plain bytes received on the AT UART are not forwarded to the peer; extend it yourself if bidirectional transparent transfer is needed.</li></ul>
+<hr />
+<h2 id="en-h-7">6. Directory Structure</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>multiconn/
+├── main.c                        # Entry: connection/LL/heap configuration, RF, clock, UART,
+│                                 #   event layer/AT/BLE-UART registration, boot banner, P20 direct test
+├── source/
+│   ├── multi_role/               # Multi-role core (derived from the SDK multi-connection example)
+│   │   ├── multi_role.c/.h       #   BLE tasks and role flow, GATT service registration, adv/scan/connect callbacks
+│   │   ├── multi_schedule.c/.h   #   20 ms scheduler for advertising/scanning/connection nodes
+│   │   ├── multi_timer.c/.h      #   Multi-role soft timers
+│   │   └── OSAL_multi_role.c     #   OSAL task table and init (includes the user_xmodem task)
+│   └── user_define/              # User-added code layer (the focus of this example)
+│       ├── user_serial.c/.h      #   Centralised UART pin/baud definitions and init
+│       ├── user_at.c/.h          #   AT framework: parse/dispatch/respond, no concrete commands
+│       ├── user_at_cmd.c/.h      #   Concrete AT commands, +EVENT/+DATA reports, transparent mode, +STAT
+│       ├── app_event.c/.h        #   Thin BLE event publish-subscribe layer (multi_role → AT decoupling)
+│       ├── uart_service.c/.h     #   Peripheral BLE-UART service
+│       ├── user_xmodem.c/.h      #   UART Xmodem upgrade bridge (runs xmodem_service from an OSAL task)
+│       ├── user_uart_dma.c/.h    #   Transparent-mode UART TX DMA ring buffer
+│       ├── user_ble_phy.c/.h     #   LE 2M PHY enable and post-connection request
+│       ├── report.md             #   Peer GATT test report (reference, not code)
+│       └── log/
+│           ├── dbg_probe.c/.h    #   Stack watermark / OSAL heap / connection-slot probe (disabled by default)
+│           └── PORTING.md        #   Probe porting notes
+├── multiconn.uvprojx             # Keil project
+├── ram.ini / scatter_load.sct    # Memory layout
+├── ota.py                        # Xmodem upgrade tool (pack + send)
+└── ota.bin                       # Pre-packed sample OTA image (for testing `ota.py send`)</code></pre></div>
+<p><strong>Architecture (data-flow sketch)</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>multi_role.c (BLE events) ─► app_event (publish) ─► user_at_cmd (+EVENT reports)
+Peer writes BLE-UART Char1 ─► uart_service (RxCB) ─► user_at_cmd (+DATA, or raw bytes in transparent mode)
+                                                       └─► user_at_uart_send ─► user_uart_dma (DMA ring)
+AT+UARTOTA                 ─► user_xmodem ─► xmodem_service (write exchange area + soft reset)</code></pre></div>
+<hr />
+<h2 id="en-h-8">7. Building and Flashing</h2>
+<ol><li>Open <code>multiconn.uvprojx</code> in Keil MDK5 and build directly (Device: ARMCM0, ARMCC V5.06).</li><li>The code / memory layout follows the SDK's <strong>SLB boot scheme</strong>: it contains a RAM-resident code section plus a Flash XIP section (see <code>scatter_load.sct</code> / <code>ram.ini</code>), and the project defines <code>PHY_SLB_OTA_ENABLE</code>. For the <strong>first flash, follow the standard SDK flow (bootloader + App)</strong> — see the PHY62xx download tool and the SDK flashing instructions; address / partition details are defined by the scatter file and the flashing documentation.</li><li>After that, firmware iterations can use the UART Xmodem upgrade in section 8; no programmer is needed.</li></ol>
+<hr />
+<h2 id="en-h-9">8. UART Xmodem Firmware Upgrade (ota.py)</h2>
+<p><strong>How it works</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Host sends AT+UARTOTA over the serial port → device pauses the BLE radio (USER_XMODEM_PAUSE_RADIO=1)
+→ host switches to the data baud rate → xmodem(1K) transfers the image
+→ after EOT the device writes the image into the SLB exchange area and sets the &quot;OTAF&quot; flag
+→ soft reset; the bootloader (slboot) automatically moves the image and runs the new firmware</code></pre></div>
+<p><code>ota.py</code> combines packing and sending; both the AT and data baud rates are configurable on the command line.</p>
+<p><strong>1) Pack only (hex → OTA bin)</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>python ota.py build &lt;app.hex&gt; [-o output.bin]</code></pre></div>
+<ul><li>Example: <code>python ota.py build Objects\multiconn.hex -o Objects\multiconn_ota.bin</code></li><li>The packing algorithm matches <code>slboot/ooo_bin.py</code> (CRC16 0xA001) and splits partitions larger than 16 KB at <code>0x4000</code> to stay under the SLBoot partition limit.</li></ul>
+<p><strong>2) Send only (packed bin → device)</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>python ota.py send &lt;ota.bin&gt; -p &lt;COM port&gt; [--at-baud 1000000] [--data-baud 500000] [--delay-ms 0]</code></pre></div>
+<p><strong>3) Pack and send immediately</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>python ota.py flash &lt;app.hex&gt; -p &lt;COM port&gt; [-o output.bin] [--at-baud ...] [--data-baud ...] [--delay-ms ...]</code></pre></div>
+<ul><li>Example: <code>python ota.py flash Objects\multiconn.hex -p COM5</code></li></ul>
+<p><strong>Parameters</strong></p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--at-baud</code></td><td><code>1000000</code></td><td>Baud rate used to send <code>AT+UARTOTA</code>; must match the firmware's <code>USER_AT_UART_BAUD</code></td></tr><tr><td><code>--data-baud</code></td><td><code>500000</code></td><td>Xmodem data-phase baud rate; must match the firmware's <code>USER_XMODEM_DATA_BAUD</code></td></tr><tr><td><code>--delay-ms</code></td><td><code>0</code></td><td>Extra delay after each block, to avoid losing frames at long-frame + Flash-erase boundaries</td></tr></tbody></table></div>
+<ul><li><code>--data-baud 500000</code> = fast path, requires firmware <code>USER_XMODEM_PAUSE_RADIO=1</code> (enabled by default in this example to avoid overflowing the shallow UART1 FIFO);</li><li><code>--data-baud 115200</code> = fallback path (the radio does not need to be paused);</li><li>After changing either baud-rate macro in the firmware, pass the matching command-line option; the script itself needs no edits.</li></ul>
+<p><strong>Python dependencies</strong>: <code>pyserial</code>, <code>xmodem</code> (<code>pip install pyserial xmodem</code>); not needed when only running <code>build</code>.</p>
+<hr />
+<h2 id="en-h-10">9. Common Modifications</h2>
+<div class="table-wrap"><table><thead><tr><th>Task</th><th>Where to change</th></tr></thead><tbody><tr><td>Change capacities / role counts</td><td>Define <code>SBCMC_ENABLE=1</code> in project Defines to switch to 8 central / 0 peripheral without touching <code>components/</code>; custom counts require editing <code>components/profiles/multiRole/multi.h</code> (<code>MAX_CONNECTION_NUM</code> / <code>MAX_CONNECTION_SLAVE_NUM</code>) — note this modifies upstream <code>components/</code> (flagged by <code>check-sdk-pristine.sh</code>) — and updating the project define <code>MAX_NUM_LL_CONN</code> accordingly</td></tr><tr><td>Change UART pins / baud rate</td><td><code>source/user_define/user_serial.h</code></td></tr><tr><td>Change device / advertising name</td><td><code>multi_role.c</code>: <code>multiRoleAPP_AdvInit()</code> (<code>simpleBLEDeviceName</code>) and <code>multiRole_setup_adv_scanRspData()</code> (<code>gapMultiRole_ScanRspData[]</code>)</td></tr><tr><td>Change the central target address</td><td><code>multi_role.c</code>: <code>multiRoleAPP_ScIn_Init()</code>, <code>addr[]</code> (LSB-first)</td></tr><tr><td>Change connection parameters / scanning</td><td><code>DEFAULT_*</code> macros at the top of <code>multi_role.c</code></td></tr><tr><td>Disable / tune 2M PHY</td><td><code>source/user_define/user_ble_phy.h</code> (<code>USER_BLE_PHY_REQUEST_2M</code>, delay and retries)</td></tr><tr><td>Add an AT command</td><td><code>source/user_define/user_at_cmd.c</code> (three-step method, see section 5)</td></tr><tr><td>Enable the debug probe</td><td><code>source/user_define/log/dbg_probe.h</code> (set <code>DBG_PROBE_ENABLE</code> to 1)</td></tr><tr><td>Memory configuration</td><td><code>main.c</code>: <code>g_pConnectionBuffer</code> / <code>g_largeHeap</code> / <code>g_llLinkHeap</code> (keep <code>LL_LINKBUF_CFG_NUM</code>, <code>LL_PKT_BUFSIZE</code> consistent with the connection count)</td></tr></tbody></table></div>
+<hr />
+<h2 id="en-h-11">10. Version History</h2>
+<p>Corresponds to the <code>[example] ble_multi</code> 3.1.5 changes in the SDK <code>release_note.md</code>, plus this example's own commit history:</p>
+<ul><li>Connection creation moved into the <code>pfnEachScan</code> callback; <code>AT+BLECONNECT</code> removed in favour of automatic connection;</li><li>Added a connection timeout mechanism; multi-role scheduler tick 500 ms → 20 ms;</li><li>Improved central CCCD write handling (data + event processing); fixed a large-heap usage bug;</li><li>Added UART Xmodem firmware upgrade and reworked the flow (pause radio + start in an OSAL task context);</li><li>Added the AT command framework / event layer / BLE-UART service / transparent mode (<code>AT+RAW</code>);</li><li>Transparent-mode downlink switched to a UART TX DMA ring buffer; added <code>AT+STAT</code> counter diagnostics;</li><li>Added LE 2M PHY enable and the post-connection request from the peripheral;</li><li>Added the <code>dbg_probe</code> field debug probe (disabled by default).</li></ul>
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

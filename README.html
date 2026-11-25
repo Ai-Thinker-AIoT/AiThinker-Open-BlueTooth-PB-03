@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDK 总览 | SDK Overview</title>
+  <link rel="stylesheet" href="docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item active" href="README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="example/ai-thinker-demo/README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="example/ai-thinker-demo/multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="example/ai-thinker-demo/slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="example/ai-thinker-demo/slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+          <div class="hero">
+  <div class="hero-kicker">PHY62XX SDK · 原厂基线 + 自研示例</div>
+  <h1 id="zh-h-1">PHY62XX SDK V3.1.5</h1>
+  <p class="hero-sub">基于 Phyplus <strong>PHY62XX_SDK_3.1.5</strong>（适用 PHY6222 / PHY6252 / PB-03 模块），保持原厂 SDK 源码完整，并在 <code>example/ai-thinker-demo/</code> 下提供 AI-Thinker 自研示例。版本说明见 <a href="release_note.md">release_note.md</a>。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">SDK 版本</span><span class="meta-v">3.1.5</span></div>
+    <div class="meta-item"><span class="meta-k">适用芯片</span><span class="meta-v">PHY6222 / PHY6252 / PB-03</span></div>
+    <div class="meta-item"><span class="meta-k">开发工具</span><span class="meta-v">Keil MDK5 · GCC</span></div>
+    <div class="meta-item"><span class="meta-k">自研示例</span><span class="meta-v">3 个</span></div>
+    <div class="meta-item"><span class="meta-k">上游基线</span><span class="meta-v"><code>sdk-v3.1.5-upstream</code></span></div>
+  </div>
+</div>
+<hr />
+<h2 id="zh-h-2">一、目录结构</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>.
+├── components/            # 原厂 SDK 组件（驱动 / BLE 协议栈 / profile / 库）
+├── lib/                   # 原厂预编译库（ble_host.lib、rf.lib、mesh.lib 等）
+├── misc/                  # 链接脚本片段、ROM 符号表、jump table
+├── _bld_script/           # 原厂构建脚本
+├── example/
+│   ├── OTA/               # 原厂示例（保持原样）
+│   ├── PhyPlusPhy/
+│   ├── ble_central/
+│   ├── ble_mesh/
+│   ├── ble_multi/
+│   ├── ble_peripheral/
+│   ├── peripheral/
+│   └── ai-thinker-demo/   # ★ AI-Thinker 自研示例
+│       ├── multiconn/     # BLE 主从一体多连接 + AT + 透传 + Xmodem 升级
+│       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
+│       └── slboot/        # SLB OTA bootloader
+├── scripts/               # 仓库维护脚本
+├── docs/                  # 烧录指引与配图（PB-03F模组烧录指引.md / .html）
+├── README.md              # 英文版（默认）
+├── README.zh-CN.md        # 中文版
+└── release_note.md</code></pre></div>
+<div class="callout callout-info"><strong>约定</strong>：<code>components/</code>、<code>lib/</code>、<code>misc/</code>、<code>_bld_script/</code> 以及 <code>example/</code> 下的原厂目录视为<strong class="hl-ok">只读</strong><br />（仅清理了原厂遗留的编译产物与压缩包），AI-Thinker 代码只放在 <code>example/ai-thinker-demo/</code> 内。<br />这样可以随时与上游 SDK 做 diff 并平滑升级。</div>
+<hr />
+<h2 id="zh-h-3">二、示例列表</h2>
+<div class="cards">
+  <a class="card" href="example/ai-thinker-demo/multiconn/README.html">
+    <div class="card-top"><span class="card-icon">⇄</span><span class="card-title">multiconn</span><span class="badge badge-app">应用</span></div>
+    <p class="card-desc">单芯片 BLE 主从一体（可同时 1 从机 + 1 主机），内置 AT 命令框架、BLE-UART 透传、UART Xmodem 固件升级与调试探针。</p>
+    <div class="card-foot"><span class="card-path">Keil MDK5</span><span class="card-link">README →</span></div>
+  </a>
+  <a class="card" href="example/ai-thinker-demo/slb_ota/README.html">
+    <div class="card-top"><span class="card-icon">⇪</span><span class="card-title">slb_ota</span><span class="badge badge-ota">BLE OTA</span></div>
+    <p class="card-desc">基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 <strong>PPSP</strong> 服务接收固件。</p>
+    <div class="card-foot"><span class="card-path">Keil + GCC</span><span class="card-link">README →</span></div>
+  </a>
+  <a class="card" href="example/ai-thinker-demo/slboot/README.html">
+    <div class="card-top"><span class="card-icon">▶</span><span class="card-title">slboot</span><span class="badge badge-boot">Bootloader</span></div>
+    <p class="card-desc">SLB OTA bootloader，检查 Flash 交换区并搬移 / 跳转新固件，是上面两个应用 OTA 流程的共同依赖。</p>
+    <div class="card-foot"><span class="card-path">Keil + GCC</span><span class="card-link">README →</span></div>
+  </a>
+</div>
+<div class="callout callout-info">各示例的用途与相互关系见 <a href="example/ai-thinker-demo/README.html">example/ai-thinker-demo/README.zh-CN.md</a>。</div>
+<div class="callout callout-warn"><strong>目录深度约定</strong>：<code>example/ai-thinker-demo/&lt;demo&gt;</code> 与 <code>example/ble_*/*</code> 同为 3 层，<br />工程文件里的 <code>..\..\..\components\...</code> 等相对路径可直接复用。<br /><span class="hl-danger">请勿</span>再向下嵌套（如 <code>example/ai-thinker-demo/slb_ota/app</code>），否则相对路径全部失效。</div>
+<hr />
+<h2 id="zh-h-4">三、构建</h2>
+<h3 id="zh-h-5">3.1 Keil MDK5</h3>
+<ol><li>安装 Keil MDK5、ARMCC V5.06（ARM Compiler 5）及 <code>ARM.CMSIS.5.8.0</code> Pack</li><li>打开对应工程：</li></ol>
+<div class="table-wrap"><table><thead><tr><th>示例</th><th>工程文件</th></tr></thead><tbody><tr><td>multiconn</td><td><code>example/ai-thinker-demo/multiconn/multiconn.uvprojx</code></td></tr><tr><td>slb_ota</td><td><code>example/ai-thinker-demo/slb_ota/slb_ota.uvprojx</code></td></tr><tr><td>slboot</td><td><code>example/ai-thinker-demo/slboot/slboot.uvprojx</code></td></tr></tbody></table></div>
+<ol><li>编译输出到各工程的 <code>Objects/</code>、<code>Listings/</code>（已被 <code>.gitignore</code> 忽略，请勿提交）</li></ol>
+<div class="callout callout-info">本仓库的<strong>自研示例</strong>不提供 <code>.uvoptx</code> / <code>.uvguix.*</code>（个人调试配置，Keil 首次打开会自动生成）；<br />原厂示例中个别目录可能自带 <code>.uvoptx</code>，保持上游原样。</div>
+<h3 id="zh-h-6">3.2 GCC</h3>
+<p>当前提供 <code>gcc/Makefile</code> 的自研示例：</p>
+<div class="table-wrap"><table><thead><tr><th>示例</th><th>命令</th></tr></thead><tbody><tr><td>slb_ota</td><td><code>cd example/ai-thinker-demo/slb_ota/gcc &amp;&amp; make -j</code></td></tr><tr><td>slboot</td><td><code>cd example/ai-thinker-demo/slboot/gcc &amp;&amp; make -j</code></td></tr></tbody></table></div>
+<p>需要 <code>arm-none-eabi-gcc</code> 工具链。<code>multiconn</code> 目前仅提供 Keil 工程。 <code>slb_ota</code> 的 GCC 与 Keil 编译宏差异见 <a href="example/ai-thinker-demo/slb_ota/README.html#五编译">slb_ota/README.zh-CN.md</a>。</p>
+<hr />
+<h2 id="zh-h-7">四、与上游 SDK 同步</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code># 1) 从当前 main 拉出导入分支（保留 .gitignore 等仓库维护提交）
+git switch -c upstream/v3.1.6 main
+# ... 用新 SDK 覆盖 components/ lib/ misc/ _bld_script/、原厂 example/ 目录及 release_note.md 并提交 ...
+git tag sdk-v3.1.6-upstream
+
+# 2) 合入主干（自研代码全在 example/ai-thinker-demo/ 下，不会冲突）
+git switch main
+git merge upstream/v3.1.6
+
+# 3) 校验 SDK 核心（components/、lib/、misc/）相对新基线未被本地改动
+./scripts/check-sdk-pristine.sh sdk-v3.1.6-upstream</code></pre></div>
+<div class="callout callout-info">仓库维护者首次推送时记得把基线标签一起推上去（<code>git push origin sdk-v3.1.5-upstream</code>，升级后推送新标签）。</div>
+<hr />
+<h2 id="zh-h-8">五、提交约定</h2>
+<ul><li>不要提交构建产物：<code>Objects/</code>、<code>Listings/</code>、<code>*.axf</code>、<code>*.htm</code>、<code>*.lnp</code>、<code>*.dep</code>、 <code>*.uvguix.*</code>、<code>*.hex16</code>（<code>.gitignore</code> 已覆盖）</li><li>各 OTA bootloader 工程 <code>bin/</code> 目录下的 <code>ER_ROM_CODE</code>、<code>JUMP_TABLE</code>、<code>OTA_APP_LOADER</code>、 <code>OTA_SECTOR</code>（如 <code>example/ai-thinker-demo/slboot/bin/</code>、<code>example/OTA/OTA_internal_flash/bin/</code>） 是 <strong>Keil <code>fromelf --bin</code> 导出的分段产物</strong>（沿袭原厂随仓保留，供直接烧录/合并镜像参考； 重新编译对应工程时会被覆盖），请勿删除或将 <code>bin/</code> 加入 <code>.gitignore</code></li><li>新增业务代码请放在各示例的 <code>source/user_define/</code> 下，避免修改 SDK profile 源码</li><li>新增示例请放在 <code>example/ai-thinker-demo/&lt;demo&gt;/</code>，并保持 3 层深度</li></ul>
+<hr />
+<h2 id="zh-h-9">六、许可证</h2>
+<p>原厂 SDK、<code>lib/*.lib</code>、<code>components/ethermind/</code>（第三方 mesh 库）、 <code>components/libraries/tinycrypt-0.2.8/</code> 等均遵循其各自的授权条款， 公开分发前请确认已获得相应授权。详见各目录内的 LICENSE / 版权声明。</p>
+        </div>
+        <div data-lang="en" id="doc-en">
+          <div class="hero">
+  <div class="hero-kicker">PHY62XX SDK · Upstream baseline + AI-Thinker examples</div>
+  <h1 id="en-h-1">PHY62XX SDK V3.1.5</h1>
+  <p class="hero-sub">Based on Phyplus <strong>PHY62XX_SDK_3.1.5</strong> (for PHY6222 / PHY6252 / PB-03 modules). The original SDK sources are kept intact, and AI-Thinker examples live under <code>example/ai-thinker-demo/</code>. See <a href="release_note.md">release_note.md</a> for the version notes.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">SDK version</span><span class="meta-v">3.1.5</span></div>
+    <div class="meta-item"><span class="meta-k">Devices</span><span class="meta-v">PHY6222 / PHY6252 / PB-03</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchains</span><span class="meta-v">Keil MDK5 · GCC</span></div>
+    <div class="meta-item"><span class="meta-k">Examples</span><span class="meta-v">3</span></div>
+    <div class="meta-item"><span class="meta-k">Upstream tag</span><span class="meta-v"><code>sdk-v3.1.5-upstream</code></span></div>
+  </div>
+</div>
+<hr />
+<h2 id="en-h-2">1. Repository Layout</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>.
+├── components/            # Upstream SDK components (drivers / BLE stack / profiles / libraries)
+├── lib/                   # Upstream prebuilt libraries (ble_host.lib, rf.lib, mesh.lib, etc.)
+├── misc/                  # Linker script fragments, ROM symbol table, jump table
+├── _bld_script/           # Upstream build scripts
+├── example/
+│   ├── OTA/               # Upstream examples (kept as-is)
+│   ├── PhyPlusPhy/
+│   ├── ble_central/
+│   ├── ble_mesh/
+│   ├── ble_multi/
+│   ├── ble_peripheral/
+│   ├── peripheral/
+│   └── ai-thinker-demo/   # ★ AI-Thinker examples
+│       ├── multiconn/     # BLE dual role (peripheral + central) + AT + transparent UART + Xmodem OTA
+│       ├── slb_ota/       # SLB OTA application example (works with slboot)
+│       └── slboot/        # SLB OTA bootloader
+├── scripts/               # Repository maintenance scripts
+├── docs/                  # Flashing guides &amp; images (PB-03F_Flashing_Guide.md / .html)
+├── README.md              # English (default)
+├── README.zh-CN.md        # Chinese
+└── release_note.md</code></pre></div>
+<div class="callout callout-info"><strong>Convention</strong>: <code>components/</code>, <code>lib/</code>, <code>misc/</code>, <code>_bld_script/</code> and the upstream directories under <code>example/</code> are treated as <strong class="hl-ok">read-only</strong><br />(only leftover upstream build artifacts and archives were cleaned up).<br />AI-Thinker code lives only in <code>example/ai-thinker-demo/</code>, so the tree can be diffed against upstream and upgraded smoothly.</div>
+<hr />
+<h2 id="en-h-3">2. Examples</h2>
+<div class="cards">
+  <a class="card" href="example/ai-thinker-demo/multiconn/README.html">
+    <div class="card-top"><span class="card-icon">⇄</span><span class="card-title">multiconn</span><span class="badge badge-app">Application</span></div>
+    <p class="card-desc">Single-chip BLE dual role (1 peripheral + 1 central at the same time); built-in AT command framework, BLE-UART transparent service, UART Xmodem upgrade and debug probe.</p>
+    <div class="card-foot"><span class="card-path">Keil MDK5</span><span class="card-link">README →</span></div>
+  </a>
+  <a class="card" href="example/ai-thinker-demo/slb_ota/README.html">
+    <div class="card-top"><span class="card-icon">⇪</span><span class="card-title">slb_ota</span><span class="badge badge-ota">BLE OTA</span></div>
+    <p class="card-desc">OTA application example based on SLB (Smart Low-power Bootloader); receives firmware over the <strong>PPSP</strong> service.</p>
+    <div class="card-foot"><span class="card-path">Keil + GCC</span><span class="card-link">README →</span></div>
+  </a>
+  <a class="card" href="example/ai-thinker-demo/slboot/README.html">
+    <div class="card-top"><span class="card-icon">▶</span><span class="card-title">slboot</span><span class="badge badge-boot">Bootloader</span></div>
+    <p class="card-desc">SLB OTA bootloader; checks the Flash exchange area and moves / jumps to the new firmware. Required by both OTA applications above.</p>
+    <div class="card-foot"><span class="card-path">Keil + GCC</span><span class="card-link">README →</span></div>
+  </a>
+</div>
+<div class="callout callout-info">See <a href="example/ai-thinker-demo/README.html">example/ai-thinker-demo/README.md</a> for an overview of all demos and how they relate.</div>
+<div class="callout callout-warn"><strong>Directory depth convention</strong>: <code>example/ai-thinker-demo/&lt;demo&gt;</code> sits at the same depth as <code>example/ble_*/*</code> (3 levels),<br />so relative paths such as <code>..\..\..\components\...</code> in the project files can be reused unchanged.<br />Do <span class="hl-danger">not</span> nest any deeper (e.g. <code>example/ai-thinker-demo/slb_ota/app</code>), or all those relative paths break.</div>
+<hr />
+<h2 id="en-h-4">3. Building</h2>
+<h3 id="en-h-5">3.1 Keil MDK5</h3>
+<ol><li>Install Keil MDK5, ARMCC V5.06 (ARM Compiler 5) and the <code>ARM.CMSIS.5.8.0</code> pack</li><li>Open the corresponding project:</li></ol>
+<div class="table-wrap"><table><thead><tr><th>Example</th><th>Project file</th></tr></thead><tbody><tr><td>multiconn</td><td><code>example/ai-thinker-demo/multiconn/multiconn.uvprojx</code></td></tr><tr><td>slb_ota</td><td><code>example/ai-thinker-demo/slb_ota/slb_ota.uvprojx</code></td></tr><tr><td>slboot</td><td><code>example/ai-thinker-demo/slboot/slboot.uvprojx</code></td></tr></tbody></table></div>
+<ol><li>Build outputs go to each project's <code>Objects/</code> and <code>Listings/</code> (ignored by <code>.gitignore</code>; do not commit)</li></ol>
+<div class="callout callout-info">The <strong>AI-Thinker examples</strong> do not ship <code>.uvoptx</code> / <code>.uvguix.*</code> files (personal debug settings; Keil generates them on first open).<br />A few upstream example directories may contain their own <code>.uvoptx</code>; those are kept exactly as upstream.</div>
+<h3 id="en-h-6">3.2 GCC</h3>
+<p>AI-Thinker examples that provide a <code>gcc/Makefile</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Example</th><th>Command</th></tr></thead><tbody><tr><td>slb_ota</td><td><code>cd example/ai-thinker-demo/slb_ota/gcc &amp;&amp; make -j</code></td></tr><tr><td>slboot</td><td><code>cd example/ai-thinker-demo/slboot/gcc &amp;&amp; make -j</code></td></tr></tbody></table></div>
+<p>Requires the <code>arm-none-eabi-gcc</code> toolchain. <code>multiconn</code> currently only provides a Keil project. For differences between the GCC and Keil configurations of <code>slb_ota</code>, see <a href="example/ai-thinker-demo/slb_ota/README.html#5-building">slb_ota/README.md</a>.</p>
+<hr />
+<h2 id="en-h-7">4. Syncing with the Upstream SDK</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code># 1) Branch from the current main to import the new SDK (keeps repo maintenance commits such as .gitignore)
+git switch -c upstream/v3.1.6 main
+# ... overwrite components/ lib/ misc/ _bld_script/ upstream example/ dirs and release_note.md, then commit ...
+git tag sdk-v3.1.6-upstream
+
+# 2) Merge into the mainline (all AI-Thinker code lives under example/ai-thinker-demo/, so there are no conflicts)
+git switch main
+git merge upstream/v3.1.6
+
+# 3) Verify that the SDK core (components/, lib/, misc/) is untouched relative to the baseline tag
+./scripts/check-sdk-pristine.sh sdk-v3.1.6-upstream</code></pre></div>
+<div class="callout callout-info">Maintainers: remember to push the baseline tag on the first push (<code>git push origin sdk-v3.1.5-upstream</code>, or the new tag after an upgrade).</div>
+<hr />
+<h2 id="en-h-8">5. Commit Conventions</h2>
+<ul><li>Do not commit build artifacts: <code>Objects/</code>, <code>Listings/</code>, <code>*.axf</code>, <code>*.htm</code>, <code>*.lnp</code>, <code>*.dep</code>, <code>*.uvguix.*</code>, <code>*.hex16</code> (already covered by <code>.gitignore</code>)</li><li><code>ER_ROM_CODE</code>, <code>JUMP_TABLE</code>, <code>OTA_APP_LOADER</code>, <code>OTA_SECTOR</code> under each OTA bootloader's <code>bin/</code> directory (e.g. <code>example/ai-thinker-demo/slboot/bin/</code>, <code>example/OTA/OTA_internal_flash/bin/</code>) are <strong>segmented <code>fromelf --bin</code> outputs retained in the repository</strong> (matching upstream) for direct flashing / image merging; they are overwritten whenever the bootloader is rebuilt — do not delete them or ignore <code>bin/</code> in <code>.gitignore</code></li><li>Put new application code under each example's <code>source/user_define/</code>; avoid modifying SDK profile sources</li><li>Add new examples under <code>example/ai-thinker-demo/&lt;demo&gt;/</code> and keep the 3-level depth</li></ul>
+<hr />
+<h2 id="en-h-9">6. License</h2>
+<p>The upstream SDK, <code>lib/*.lib</code>, <code>components/ethermind/</code> (third-party mesh library), <code>components/libraries/tinycrypt-0.2.8/</code> and others are governed by their respective licenses. Confirm that the required permissions are obtained before public distribution. See the LICENSE files / copyright notices in each directory.</p>
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+
+  <script src="docs/assets/doc.js"></script>
+</body>
+</html>

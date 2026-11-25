@@ -71,5 +71,6 @@ Listings/
 *.swp
 
 # ===== 压缩包（不要提交，必要时通过 Release 附件分发）=====
+*.zip
 *.7z
 *.rar
