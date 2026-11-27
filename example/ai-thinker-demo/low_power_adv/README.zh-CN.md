@@ -168,6 +168,33 @@ SDK 电源管理器用一个模块锁列表决定是否允许睡眠：
 4. 对比两种状态的电流差异；
 5. 需要再次切换时重新连接即可（连接事件会正常唤醒设备）。
 
+### 5.4 使用其他硬件外设前必须先关低功耗
+
+> **实测问题**：低功耗 ON 时直接初始化/使用其他硬件外设（UART、SPI、I2C、PWM、ADC 等），
+> 可能导致 BLE 无法正常广播/连接。使用外设前请先禁止睡眠。
+>
+> **GPIO 中断例外**：GPIO 中断可以使用，也可以在 GPIO 中断里直接调用
+> `hal_pwrmgr_lock(MOD_USR1)` 禁用休眠（中断里不要打印日志）；需要恢复低功耗时，
+> 在任务上下文调用 `low_power_release_peripheral()` / `low_power_set(TRUE)`。
+
+推荐流程：
+
+```c
+bool was_on = low_power_acquire_peripheral();   /* 先 hal_pwrmgr_lock(MOD_USR1) */
+/* 初始化 / 使用 UART、SPI、I2C、PWM、ADC ... */
+low_power_release_peripheral(was_on);           /* 用完恢复原来的低功耗状态 */
+```
+
+- `low_power_acquire_peripheral()`：如果低功耗正在开启，会先关掉并返回 `TRUE`；
+- `low_power_release_peripheral(was_on)`：根据返回值决定是否重新开启低功耗；
+- 休眠/唤醒回调已经在 `low_power.c` 注册：`low_power_sleep_handler()` / `low_power_wakeup_handler()`。
+  可以在这两个回调里保存/恢复外设状态，但**不要阻塞、不要在休眠回调里开启新外设**；
+- `low_power_is_sleeping()` 可查询模块是否处于睡眠回调状态，主要用于调试；
+  真正使用外设前，请以 `low_power_is_enabled()` / `low_power_acquire_peripheral()` 为准；
+- **GPIO 中断例外**：GPIO 中断可以使用。在 GPIO 中断里可以直接调用
+  `hal_pwrmgr_lock(MOD_USR1)` 禁用休眠（中断上下文不要打印日志）；恢复低功耗请在
+  任务上下文调用 `low_power_set(TRUE)` / `low_power_release_peripheral()`。
+
 ---
 
 ## 六、编译
@@ -241,7 +268,7 @@ LOG 已经开启：
 | 文件 | 改动 |
 |------|------|
 | `source/simpleBLEPeripheral.c` | 设备名改为 `AI-Thinker-LP`；自定义广播包（Flags + `0xFFF0` + `0xFF` 厂商数据）；扫描响应放名字/TX Power；调用 `AiDevInfo_AddService()`；CHAR5 新增 `0x07` 命令；移除 iBeacon 广播数据与 `updateAdvData()` |
-| `source/user_define/low_power.c/.h` | 新增：`MOD_USR1` 注册、lock/unlock、状态查询 |
+| `source/user_define/low_power.c/.h` | 新增：`MOD_USR1` 注册（含 sleep/wakeup 回调）、lock/unlock、状态查询、外设使用辅助接口 |
 | `source/user_define/ai_devinfo.c/.h` | 新增：DevInfo 本地副本，写入安信可型号/版本 |
 | `source/OSAL_SimpleBLEPeripheral.c` | 移除未使用的 `halPeripheral.h` 引用 |
 | `low_power_adv.uvprojx` | 输出名改为 `low_power_adv`；增加 `PHY_OTA_ENABLE`、`user_define` 源文件与 include 路径 |
@@ -262,4 +289,7 @@ LOG 已经开启：
 5. **厂商数据 Company ID 为占位值 `0xFFFF`**，量产前请替换为安信可分配的 SIG ID。
 6. 低功耗开关只控制睡眠，不改变广播间隔、广播类型或发射功率；需要更低电流时
    自行调整 `advInt` 或 TX Power。
-7. `LP_ADV_TX_POWER_DBM` 必须与 `main.c` 中 `g_rfPhyTxPower` 的标称值一致。
+7. **低功耗 ON 时禁止使用其他硬件外设**（GPIO 中断除外，见 5.4）。先调用
+   `low_power_acquire_peripheral()` 禁止睡眠，外设用完后调用
+   `low_power_release_peripheral()` 恢复，否则容易出现 BLE 连不上/广播异常。
+8. `LP_ADV_TX_POWER_DBM` 必须与 `main.c` 中 `g_rfPhyTxPower` 的标称值一致。

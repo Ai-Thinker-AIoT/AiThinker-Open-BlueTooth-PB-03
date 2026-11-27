@@ -175,6 +175,39 @@ or
 4. Compare the two states;
 5. Reconnect whenever you need to switch again (connection events wake the device).
 
+### 5.4 Block sleep before using other hardware peripherals
+
+> **Observed issue**: enabling/using other hardware peripherals (UART, SPI, I2C,
+> PWM, ADC, ...) while low power is ON can prevent the device from advertising or
+> accepting a BLE connection. Block sleep first.
+>
+> **GPIO interrupt exception**: GPIO interrupts are allowed. A GPIO ISR may call
+> `hal_pwrmgr_lock(MOD_USR1)` directly to block sleep (do not log from the ISR);
+> restore low power later from task context with `low_power_release_peripheral()`
+> / `low_power_set(TRUE)`.
+
+Recommended flow:
+
+```c
+bool was_on = low_power_acquire_peripheral();   /* hal_pwrmgr_lock(MOD_USR1) */
+/* init / use UART, SPI, I2C, PWM, ADC ... */
+low_power_release_peripheral(was_on);           /* restore the previous state */
+```
+
+- `low_power_acquire_peripheral()` blocks sleep if low power is currently ON and
+  returns `TRUE`; `low_power_release_peripheral(was_on)` restores it afterwards.
+- The sleep/wakeup hooks are registered in `low_power.c`
+  (`low_power_sleep_handler()` / `low_power_wakeup_handler()`). Use them to
+  save/restore peripheral state, but never block or enable a new peripheral
+  from the sleep hook.
+- `low_power_is_sleeping()` reports whether the module is inside the sleep hook
+  (for diagnostics). Before touching a peripheral, check
+  `low_power_is_enabled()` / call `low_power_acquire_peripheral()`;
+- **GPIO interrupt exception**: GPIO interrupts are allowed. A GPIO ISR may call
+  `hal_pwrmgr_lock(MOD_USR1)` directly to block sleep (do not log from the ISR);
+  restore low power later from task context with `low_power_set(TRUE)` /
+  `low_power_release_peripheral()`.
+
 ---
 
 ## 6. Building
@@ -248,7 +281,7 @@ Notes:
 | File | Change |
 |------|--------|
 | `source/simpleBLEPeripheral.c` | Device name `AI-Thinker-LP`; custom advertising data (Flags + `0xFFF0` + `0xFF` vendor data); name/TX power in scan response; calls `AiDevInfo_AddService()`; CHAR5 gains the `0x07` command; iBeacon advertising data and `updateAdvData()` removed |
-| `source/user_define/low_power.c/.h` | New: `MOD_USR1` registration, lock/unlock, status query |
+| `source/user_define/low_power.c/.h` | New: `MOD_USR1` registration (with sleep/wakeup hooks), lock/unlock, status query, peripheral helpers |
 | `source/user_define/ai_devinfo.c/.h` | New: local DevInfo copy with AI-Thinker model/revisions |
 | `source/OSAL_SimpleBLEPeripheral.c` | Removed the unused `halPeripheral.h` include |
 | `low_power_adv.uvprojx` | Output name `low_power_adv`; added `PHY_OTA_ENABLE`, user_define sources and include path |
@@ -273,4 +306,9 @@ Notes:
    company ID for production.
 6. The switch only controls sleep; it does not change advertising interval,
    type, or TX power.
-7. `LP_ADV_TX_POWER_DBM` must match the nominal `g_rfPhyTxPower` value in `main.c`.
+7. **Do not use other hardware peripherals while low power is ON** (GPIO
+   interrupts are the exception; see 5.4). Call
+   `low_power_acquire_peripheral()` to block sleep first, and
+   `low_power_release_peripheral()` when done; otherwise BLE advertising or
+   connection may fail.
+8. `LP_ADV_TX_POWER_DBM` must match the nominal `g_rfPhyTxPower` value in `main.c`.

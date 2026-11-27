@@ -34,6 +34,7 @@
 <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
 <a class="nav-item active" href="README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
 <a class="nav-item" href="multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
 <a class="nav-item" href="slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
 <a class="nav-item" href="slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
 </div>
@@ -47,8 +48,8 @@
   <h1 id="zh-h-1">AI-Thinker 自研示例</h1>
   <p class="hero-sub">为 PHY62XX SDK（PHY6222 / PHY6252，PB-03 模块）维护的示例工程。目录之外的代码属于原厂 SDK，视为只读；AI-Thinker 的应用代码与示例统一放在这里，便于随时与上游 SDK 做 diff 并平滑合并升级。</p>
   <div class="hero-meta">
-    <div class="meta-item"><span class="meta-k">示例数量</span><span class="meta-v">3 个</span></div>
-    <div class="meta-item"><span class="meta-k">应用</span><span class="meta-v">multiconn · slb_ota</span></div>
+    <div class="meta-item"><span class="meta-k">示例数量</span><span class="meta-v">4 个</span></div>
+    <div class="meta-item"><span class="meta-k">应用</span><span class="meta-v">multiconn · low_power_adv · slb_ota</span></div>
     <div class="meta-item"><span class="meta-k">Bootloader</span><span class="meta-v">slboot</span></div>
     <div class="meta-item"><span class="meta-k">业务代码</span><span class="meta-v"><code>source/user_define/</code></span></div>
     <div class="meta-item"><span class="meta-k">工程深度</span><span class="meta-v">3 层</span></div>
@@ -62,6 +63,11 @@
     <p class="card-desc">单芯片 BLE 主从一体（可同时 1 从机 + 1 主机），内置 AT 命令框架、BLE-UART 透传、<code>AT+RAW</code> 透明模式、UART Xmodem 升级与调试探针。<br />构建：Keil MDK5</p>
     <div class="card-foot"><span class="card-path">multiconn/</span><span class="card-link">README →</span></div>
   </a>
+  <a class="card" href="low_power_adv/README.html">
+    <div class="card-top"><span class="card-icon">◐</span><span class="card-title">low_power_adv</span><span class="badge badge-app">应用</span></div>
+    <p class="card-desc">基于 <code>simpleBlePeripheral</code> 的低功耗广播示例：广播/连接间隙自动睡眠，BLE 写 CHAR5 的 <code>07 00/07 01</code> 软件开关 <code>MOD_USR1</code>；含 AI-Thinker DevInfo 与 PhyPlus OTA 服务。<br />构建：Keil MDK5</p>
+    <div class="card-foot"><span class="card-path">low_power_adv/</span><span class="card-link">README →</span></div>
+  </a>
   <a class="card" href="slb_ota/README.html">
     <div class="card-top"><span class="card-icon">⇪</span><span class="card-title">slb_ota</span><span class="badge badge-ota">BLE OTA</span></div>
     <p class="card-desc">基于 SLB 的 OTA 应用示例，通过 <strong>PPSP</strong> 服务（<code>0xFEB3</code>）接收固件，软复位后由 slboot 完成搬移。<br />构建：Keil MDK5 + GCC</p>
@@ -73,13 +79,13 @@
     <div class="card-foot"><span class="card-path">slboot/</span><span class="card-link">README →</span></div>
   </a>
 </div>
-<h2 id="zh-h-3">二、三者关系</h2>
+<h2 id="zh-h-3">二、示例关系</h2>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>multiconn ──UART Xmodem 升级──┐
                               ├──► slboot（检查交换区 → 搬移镜像 → 跳转）
 slb_ota   ──PPSP 升级─────────┘</code></pre></div>
-<ul><li><code>multiconn</code> 与 <code>slb_ota</code> 是<strong>应用</strong>，<code>slboot</code> 是它们启动所经过的<strong>引导器</strong>；</li><li>两个应用都把新镜像写入 SLB 交换区并打上 <span class="hl"><code>&quot;OTAF&quot;</code></span> 标记，然后软复位；<code>slboot</code> 在下次启动时完成搬移；</li><li><strong>首次烧录</strong>都必须是 <code>slboot</code> + 应用（分区布局见各示例的 README）。</li></ul>
+<ul><li><code>low_power_adv</code> 是<strong>独立应用</strong>，不依赖 <code>slboot</code>，也不参与下面的 OTA 流程；</li><li><code>multiconn</code> 与 <code>slb_ota</code> 是<strong>应用</strong>，<code>slboot</code> 是它们启动所经过的<strong>引导器</strong>；</li><li>两个应用都把新镜像写入 SLB 交换区并打上 <span class="hl"><code>&quot;OTAF&quot;</code></span> 标记，然后软复位；<code>slboot</code> 在下次启动时完成搬移；</li><li><strong>首次烧录</strong>都必须是 <code>slboot</code> + 应用（分区布局见各示例的 README）。</li></ul>
 <h2 id="zh-h-4">三、如何选择</h2>
-<div class="table-wrap"><table><thead><tr><th>你的目标</th><th>建议从哪个示例开始</th></tr></thead><tbody><tr><td>单芯片同时做 BLE 从机和主机，带 AT 命令与串口透传</td><td><code>multiconn</code></td></tr><tr><td>给一个从机应用增加 BLE OTA（PPSP）能力</td><td><code>slb_ota</code>（配合 <code>slboot</code>）</td></tr><tr><td>了解或修改 SLB 引导 / 升级逻辑</td><td><code>slboot</code></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>你的目标</th><th>建议从哪个示例开始</th></tr></thead><tbody><tr><td>单芯片同时做 BLE 从机和主机，带 AT 命令与串口透传</td><td><code>multiconn</code></td></tr><tr><td>演示 BLE 广播的低功耗睡眠，以及软件开关低功耗</td><td><code>low_power_adv</code></td></tr><tr><td>给一个从机应用增加 BLE OTA（PPSP）能力</td><td><code>slb_ota</code>（配合 <code>slboot</code>）</td></tr><tr><td>了解或修改 SLB 引导 / 升级逻辑</td><td><code>slboot</code></td></tr></tbody></table></div>
 <h2 id="zh-h-5">四、约定</h2>
 <ul><li>每个示例保持 <code>example/ai-thinker-demo/&lt;demo&gt;/</code> 的 3 层深度，<span class="hl-danger">请勿</span>再向下嵌套，否则工程文件中的相对路径（<code>..\..\..\components\...</code>）会失效；</li><li>新增业务代码放在各示例的 <code>source/user_define/</code> 下，不要修改 <code>components/</code> 下的 SDK 源码；</li><li>构建产物（<code>Objects/</code>、<code>Listings/</code> 等）已被 <code>.gitignore</code> 忽略，完整列表见根目录 README；</li><li><code>slboot/bin/</code> 下的 <code>ER_ROM_CODE</code>、<code>JUMP_TABLE</code>、<code>OTA_APP_LOADER</code>、<code>OTA_SECTOR</code> 是 Keil <code>fromelf --bin</code> 导出的分段产物（沿袭原厂随仓保留，供直接烧录/合并镜像参考；重新编译 <code>slboot</code> 时会被覆盖），请勿删除或忽略 <code>bin/</code>。</li></ul>
         </div>
@@ -89,8 +95,8 @@ slb_ota   ──PPSP 升级─────────┘</code></pre></div>
   <h1 id="en-h-1">AI-Thinker Examples</h1>
   <p class="hero-sub">AI-Thinker-maintained examples for the PHY62XX SDK (PHY6222 / PHY6252, PB-03 module). Everything outside this directory belongs to the upstream SDK and is treated as read-only; AI-Thinker code lives here so the tree can be diffed and merged cleanly.</p>
   <div class="hero-meta">
-    <div class="meta-item"><span class="meta-k">Examples</span><span class="meta-v">3</span></div>
-    <div class="meta-item"><span class="meta-k">Applications</span><span class="meta-v">multiconn · slb_ota</span></div>
+    <div class="meta-item"><span class="meta-k">Examples</span><span class="meta-v">4</span></div>
+    <div class="meta-item"><span class="meta-k">Applications</span><span class="meta-v">multiconn · low_power_adv · slb_ota</span></div>
     <div class="meta-item"><span class="meta-k">Bootloader</span><span class="meta-v">slboot</span></div>
     <div class="meta-item"><span class="meta-k">User code</span><span class="meta-v"><code>source/user_define/</code></span></div>
     <div class="meta-item"><span class="meta-k">Depth</span><span class="meta-v">3 levels</span></div>
@@ -103,6 +109,11 @@ slb_ota   ──PPSP 升级─────────┘</code></pre></div>
     <div class="card-top"><span class="card-icon">⇄</span><span class="card-title">multiconn</span><span class="badge badge-app">Application</span></div>
     <p class="card-desc">Single-chip BLE dual role (1 peripheral + 1 central), with an AT command framework, BLE-UART transparent service, <code>AT+RAW</code> mode, UART Xmodem upgrade and debug probe.<br />Toolchain: Keil MDK5</p>
     <div class="card-foot"><span class="card-path">multiconn/</span><span class="card-link">README →</span></div>
+  </a>
+  <a class="card" href="low_power_adv/README.html">
+    <div class="card-top"><span class="card-icon">◐</span><span class="card-title">low_power_adv</span><span class="badge badge-app">Application</span></div>
+    <p class="card-desc"><strong>Low-power advertising</strong> demo based on <code>simpleBlePeripheral</code>: sleeps between advertising/connection events; the <code>MOD_USR1</code> switch is controlled over BLE by writing <code>07 00</code> / <code>07 01</code> to SimpleProfile CHAR5. Includes AI-Thinker DevInfo and PhyPlus OTA services.<br />Toolchain: Keil MDK5</p>
+    <div class="card-foot"><span class="card-path">low_power_adv/</span><span class="card-link">README →</span></div>
   </a>
   <a class="card" href="slb_ota/README.html">
     <div class="card-top"><span class="card-icon">⇪</span><span class="card-title">slb_ota</span><span class="badge badge-ota">BLE OTA</span></div>
@@ -119,9 +130,9 @@ slb_ota   ──PPSP 升级─────────┘</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>multiconn ──UART Xmodem OTA──┐
                              ├──► slboot (checks the exchange area, moves the image, jumps)
 slb_ota   ──PPSP OTA─────────┘</code></pre></div>
-<ul><li><code>multiconn</code> and <code>slb_ota</code> are <strong>applications</strong>; <code>slboot</code> is the <strong>bootloader</strong> they boot through.</li><li>Both applications write the new image into the SLB exchange area and set the <span class="hl"><code>&quot;OTAF&quot;</code></span> flag, then soft-reset; <code>slboot</code> performs the move on the next boot.</li><li>First-time flashing always needs <code>slboot</code> plus the application (see each demo's README for the partition layout).</li></ul>
+<ul><li><code>low_power_adv</code> is a <strong>standalone application</strong>; it does not depend on <code>slboot</code> and is not part of the OTA flow below.</li><li><code>multiconn</code> and <code>slb_ota</code> are <strong>applications</strong>; <code>slboot</code> is the <strong>bootloader</strong> they boot through.</li><li>Both applications write the new image into the SLB exchange area and set the <span class="hl"><code>&quot;OTAF&quot;</code></span> flag, then soft-reset; <code>slboot</code> performs the move on the next boot.</li><li>First-time flashing always needs <code>slboot</code> plus the application (see each demo's README for the partition layout).</li></ul>
 <h2 id="en-h-4">3. Choosing a Demo</h2>
-<div class="table-wrap"><table><thead><tr><th>If you want to...</th><th>Start with</th></tr></thead><tbody><tr><td>Run a single chip as both BLE peripheral and central, with AT commands and transparent UART</td><td><code>multiconn</code></td></tr><tr><td>Add BLE OTA (PPSP) to a peripheral application</td><td><code>slb_ota</code> (+ <code>slboot</code>)</td></tr><tr><td>Understand or modify the SLB boot / upgrade logic</td><td><code>slboot</code></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>If you want to...</th><th>Start with</th></tr></thead><tbody><tr><td>Run a single chip as both BLE peripheral and central, with AT commands and transparent UART</td><td><code>multiconn</code></td></tr><tr><td>Demonstrate low-power advertising/sleep and a software low-power switch</td><td><code>low_power_adv</code></td></tr><tr><td>Add BLE OTA (PPSP) to a peripheral application</td><td><code>slb_ota</code> (+ <code>slboot</code>)</td></tr><tr><td>Understand or modify the SLB boot / upgrade logic</td><td><code>slboot</code></td></tr></tbody></table></div>
 <h2 id="en-h-5">4. Conventions</h2>
 <ul><li>Keep each demo at <code>example/ai-thinker-demo/&lt;demo&gt;/</code> (3 levels); do <span class="hl-danger">not</span> nest deeper, or the relative paths (<code>..\..\..\components\...</code>) in the project files break.</li><li>Put new application code under each demo's <code>source/user_define/</code>; do not modify SDK sources under <code>components/</code>.</li><li>Build outputs (<code>Objects/</code>, <code>Listings/</code>, ...) are ignored by <code>.gitignore</code>; see the root README for the full list.</li><li>The files under <code>slboot/bin/</code> (<code>ER_ROM_CODE</code>, <code>JUMP_TABLE</code>, <code>OTA_APP_LOADER</code>, <code>OTA_SECTOR</code>) are segmented <code>fromelf --bin</code> outputs retained in the repository (matching upstream) for direct flashing / image merging and are overwritten when <code>slboot</code> is rebuilt — do not delete them or ignore <code>bin/</code>.</li></ul>
         </div>
