@@ -6,6 +6,9 @@
 
 [![English](https://img.shields.io/badge/English-Flashing%20Guide-blue)](PB-03F_Flashing_Guide.md)
 
+> 🎬 **视频教程**：[一看就会！高性价比蓝牙模组 PB-03F 接线和烧录固件速成](https://www.bilibili.com/video/BV1RV23BKEFs/)
+> （Bilibili，中文；第一次接触 PB-03F，可以先看接线与烧录流程，再按本文档操作。）
+
 ## 一、前言与适用范围
 
 本文档用于指导 **PB-03 / PB-03F** 蓝牙模组（基于 Phyplus **PHY6222 / PHY6252** 芯片）通过 **UART 串口** 使用原厂烧录上位机 **PhyPlusKit** 进行固件烧录与升级，适用于以下场景：

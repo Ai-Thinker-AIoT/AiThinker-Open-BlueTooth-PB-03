@@ -6,6 +6,9 @@
 
 [![中文](https://img.shields.io/badge/中文-烧录指引-blue)](PB-03F模组烧录指引.md)
 
+> 🎬 **Video tutorial**: [PB-03F wiring and firmware flashing quick start](https://www.bilibili.com/video/BV1RV23BKEFs/)
+> (Bilibili, Chinese audio; useful for the first wiring and flashing walkthrough before following this guide.)
+
 ## 1. Overview & Scope
 
 This guide explains how to flash and upgrade firmware on the **PB-03 / PB-03F** BLE module (based on Phyplus **PHY6222 / PHY6252** SoCs) over **UART** using the vendor tool **PhyPlusKit**. It applies to:
