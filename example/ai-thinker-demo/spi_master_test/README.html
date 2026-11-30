@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>spi_master_test（SPI 主机测试） | spi_master_test (SPI Master)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
+<a class="nav-item" href="../periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
+<a class="nav-item" href="../periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
+<a class="nav-item active" href="../spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
+<a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+<div class="hero">
+  <div class="hero-kicker">SPI 主机测试 · 4 MHz · P32 READY</div>
+  <h1 id="zh-h-1">spi_master_test —— periph_spi_bridge 的 SPI 主机测试固件</h1>
+  <p class="hero-sub">烧到第二块 PB-03：SPI0 主机按 248 字节帧 clock，P32 READY 输入门控，默认只发 <code>len=0</code> 轮询帧，用于单独测手机→主机下行。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">角色</span><span class="meta-v">SPI0 主机</span></div>
+    <div class="meta-item"><span class="meta-k">时钟</span><span class="meta-v">4 MHz</span></div>
+    <div class="meta-item"><span class="meta-k">帧</span><span class="meta-v">248 B</span></div>
+    <div class="meta-item"><span class="meta-k">READY</span><span class="meta-v">P32 输入</span></div>
+    <div class="meta-item"><span class="meta-k">默认</span><span class="meta-v">仅下行</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+<h2 id="zh-h-2">一、接线</h2>
+<div class="table-wrap"><table><thead><tr><th>主机 PB-03</th><th>方向</th><th>从机 PB-03（periph_spi_bridge）</th></tr></thead><tbody>
+<tr><td>P23 SCK</td><td>→</td><td>P23 SCK</td></tr>
+<tr><td>P24 SSN</td><td>→</td><td>P24 SSN</td></tr>
+<tr><td>P31 MOSI</td><td>→</td><td>P31 MOSI</td></tr>
+<tr><td>P20 MISO</td><td>←</td><td>P20 MISO</td></tr>
+<tr><td>P32 READY</td><td>←</td><td>P32 READY</td></tr>
+<tr><td>GND</td><td>—</td><td>GND</td></tr>
+</tbody></table></div>
+<h2 id="zh-h-3">二、关键参数</h2>
+<div class="table-wrap"><table><thead><tr><th>宏</th><th>默认</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>MASTER_FRAME_PERIOD_MS</code></td><td>1</td><td>定时器重试间隔；READY 门控实际帧率</td></tr>
+<tr><td><code>MASTER_SPI_BAUD</code></td><td>4,000,000</td><td>4 MHz；线材差时回退 2 MHz</td></tr>
+<tr><td><code>MASTER_TX_ENABLE</code></td><td>0</td><td>0=仅下行（只发轮询帧）；1=同时发 payload</td></tr>
+<tr><td><code>MASTER_LOG_DATA</code></td><td>0</td><td>关闭每帧 payload 打印</td></tr>
+<tr><td><code>MASTER_STAT_PERIOD_MS</code></td><td>1000</td><td>每秒一行统计</td></tr>
+</tbody></table></div>
+<h2 id="zh-h-4">三、测试步骤</h2>
+<ol>
+  <li>从机烧 <code>periph_spi_bridge</code>，主机烧 <code>spi_master_test</code>；</li>
+  <li>按上表接线（含 P32 READY），共地；主机 P9/P10 接 USB 串口 @115200；</li>
+  <li>上电后主机日志出现 <code>4 MHz mode0</code>、<code>P32=READY(in)</code>；</li>
+  <li>手机连接从机并持续对 Char1 做 Write Without Response（仅下行无需 CCCD）；</li>
+  <li>观察主机 <code>[SPI] frm/err/tx/rx</code> 与从机 <code>AT+TPUT</code>。</li>
+</ol>
+<h2 id="zh-h-5">四、预期日志</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>[SPI] frm≈505 err≈8% tx=0B/s rx≈100~106kB/s ble=1 busy=0
+
++TPUT:dt=1000,SRX=0,STX≈97~109kB/s,UL=0,LDROP=0,RXDROP=0,TXDROP≈0,
+      FRM≈442~496,ERR≈1~14,LOSSD=0.0,LOSSU≈0.0,TXQ≈0.3~4.0KB,C=1,A=1,N=0,M=247</code></pre></div>
+<h2 id="zh-h-6">五、构建</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
+spi_master_test.uvprojx  →  0 Error / 0 Warning</code></pre></div>
+<h2 id="zh-h-7">六、完整文档</h2>
+<p>接线、压测参数、日志字段、故障排查见 <a href="README.zh-CN.md">README.zh-CN.md</a>；从机侧见 <a href="../periph_spi_bridge/README.html">periph_spi_bridge</a>。</p>
+
+        </div>
+        <div data-lang="en" id="doc-en">
+<div class="hero">
+  <div class="hero-kicker">SPI master test · 4 MHz · P32 READY</div>
+  <h1 id="en-h-1">spi_master_test — SPI master test firmware for periph_spi_bridge</h1>
+  <p class="hero-sub">Flash to a second PB-03: SPI0 master clocks 248-byte frames, gates on the P32 READY input, and by default sends only <code>len=0</code> poll frames for a phone→master downlink test.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Role</span><span class="meta-v">SPI0 master</span></div>
+    <div class="meta-item"><span class="meta-k">Clock</span><span class="meta-v">4 MHz</span></div>
+    <div class="meta-item"><span class="meta-k">Frame</span><span class="meta-v">248 B</span></div>
+    <div class="meta-item"><span class="meta-k">READY</span><span class="meta-v">P32 input</span></div>
+    <div class="meta-item"><span class="meta-k">Default</span><span class="meta-v">Downlink-only</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+<h2 id="en-h-2">Wiring</h2>
+<div class="table-wrap"><table><thead><tr><th>Master PB-03</th><th>Direction</th><th>Slave PB-03 (periph_spi_bridge)</th></tr></thead><tbody>
+<tr><td>P23 SCK</td><td>→</td><td>P23 SCK</td></tr>
+<tr><td>P24 SSN</td><td>→</td><td>P24 SSN</td></tr>
+<tr><td>P31 MOSI</td><td>→</td><td>P31 MOSI</td></tr>
+<tr><td>P20 MISO</td><td>←</td><td>P20 MISO</td></tr>
+<tr><td>P32 READY</td><td>←</td><td>P32 READY</td></tr>
+<tr><td>GND</td><td>—</td><td>GND</td></tr>
+</tbody></table></div>
+<h2 id="en-h-3">Full documentation</h2>
+<p>The detailed README (wiring, stress-test settings, log fields, troubleshooting) is available in English: <a href="README.md">README.md</a>; Chinese: <a href="README.zh-CN.md">README.zh-CN.md</a>. The slave side is <a href="../periph_spi_bridge/README.html">periph_spi_bridge</a>.</p>
+
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

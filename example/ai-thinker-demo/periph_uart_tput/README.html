@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>periph_uart_tput（UART 吞吐） | periph_uart_tput (UART Throughput)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
+<a class="nav-item active" href="../periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
+<a class="nav-item" href="../periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
+<a class="nav-item" href="../spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
+<a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+<div class="hero">
+  <div class="hero-kicker">1 Mbaud UART DMA · BLE-UART 透传 · AT 吞吐</div>
+  <h1 id="zh-h-1">periph_uart_tput —— 单从机双向 BLE-UART 透传 / 吞吐测试</h1>
+  <p class="hero-sub">基于 <code>simpleBlePeripheral</code> 的单从机双向桥：AI-Thinker BLE UART 服务、1 Mbaud UART TX DMA、AT 命令框架、自动 DLE 251 + LE 2M，5/5 包每事件。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">角色</span><span class="meta-v">单从机</span></div>
+    <div class="meta-item"><span class="meta-k">UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
+    <div class="meta-item"><span class="meta-k">MTU / DLE</span><span class="meta-v">247 / 251</span></div>
+    <div class="meta-item"><span class="meta-k">包/事件</span><span class="meta-v">5/5</span></div>
+    <div class="meta-item"><span class="meta-k">实测</span><span class="meta-v">约 81 kB/s 零丢包</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+<h2 id="zh-h-2">一、特性</h2>
+<ul>
+  <li>单从机、单连接；仅保留 BLE-UART 透传所需组件，无 FS / PPSP / OTA / DevInfo；</li>
+  <li><strong>双向</strong>透传：手机↔设备通过 Char1 / Char2；</li>
+  <li>UART TX DMA（CH0）+ 1 Mbaud AT/数据串口；</li>
+  <li>AT 命令框架，统计项覆盖 UART、BLE、环和重试；</li>
+  <li>连接后自动 <code>DLE 251 + LE 2M</code>，5/5 包每事件。</li>
+</ul>
+<h2 id="zh-h-3">二、引脚与硬件</h2>
+<div class="table-wrap"><table><thead><tr><th>功能</th><th>引脚</th><th>参数</th></tr></thead><tbody>
+<tr><td>AT / 透传 UART1</td><td>P9=TX，P10=RX</td><td><code>1000000 8N1</code></td></tr>
+<tr><td>LOG UART0</td><td>P32=TX，P33=RX（仅 QFN32）</td><td><code>1000000</code></td></tr>
+<tr><td>SWD</td><td>P02 / P03</td><td>—</td></tr>
+</tbody></table></div>
+<div class="callout callout-warn">1 Mbaud 是当前 48 MHz 时钟方案下的上限；AT 串口同时是透传数据口。</div>
+<h2 id="zh-h-4">三、GATT 服务</h2>
+<div class="table-wrap"><table><thead><tr><th>服务</th><th>UUID</th><th>特征</th></tr></thead><tbody>
+<tr><td>AI-Thinker BLE UART</td><td><code>55535343-FE7D-4AE5-8FA9-9FAFD205E455</code></td><td>Char1 <code>49535343-8841-43F4-A8D4-ECBE34729BB3</code>：Write / WriteWithoutResp（手机→设备）<br>Char2 <code>49535343-1E4D-4BD9-BA61-23C647249616</code>：Read / Notify（设备→手机）</td></tr>
+</tbody></table></div>
+<div class="callout callout-info">手机端需要对 Char2 写 CCCD <code>01 00</code> 使能通知。</div>
+<h2 id="zh-h-5">四、AT 命令（UART1，回车换行结尾）</h2>
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>AT</code></td><td>握手，返回 OK</td></tr>
+<tr><td><code>AT+HELP</code></td><td>列出命令</td></tr>
+<tr><td><code>AT+VERSION</code></td><td>版本</td></tr>
+<tr><td><code>AT+RAW</code></td><td>进入双向透传模式（<code>+++</code> 或断连退出）</td></tr>
+<tr><td><code>AT+STAT</code></td><td>统计：<code>RX/UART/DROP/DCNT/DRX/RFULL/UL/ULDROP/RETRY/RINGDROP/ATDROP/CONN</code></td></tr>
+<tr><td><code>AT+STAT=0</code></td><td>清零统计</td></tr>
+<tr><td><code>AT+PHY=1|2</code></td><td>请求 1M / 2M PHY</td></tr>
+<tr><td><code>AT+DLEN=&lt;27..251&gt;</code></td><td>请求 DLE（建议 251）</td></tr>
+<tr><td><code>AT+CONNINT=&lt;units&gt;</code></td><td>连接间隔，单位 1.25 ms（6=7.5 ms，12=15 ms）</td></tr>
+<tr><td><code>AT+RST</code></td><td>软复位</td></tr>
+</tbody></table></div>
+<h2 id="zh-h-6">五、实测与资源</h2>
+<div class="table-wrap"><table><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
+<tr><td>Code / RO-data</td><td>66,972 / 2,604 B</td></tr>
+<tr><td>Total RO</td><td>69,576 B（67.95 KB）</td></tr>
+<tr><td>Total RW（RW+ZI）</td><td>28,088 B（27.43 KB）</td></tr>
+<tr><td>Flash 镜像</td><td>71,560 B（69.88 KB）</td></tr>
+<tr><td>SRAM <code>ER_IROM1</code></td><td>46,800 B，剩余约 4.3 KB</td></tr>
+<tr><td>实测吞吐</td><td>约 81 kB/s（UART 侧 4.5 MB 零丢包）</td></tr>
+</tbody></table></div>
+<h2 id="zh-h-7">六、构建</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
+periph_uart_tput.uvprojx  →  0 Error / 0 Warning</code></pre></div>
+<h2 id="zh-h-8">七、完整文档</h2>
+<p>引脚、透传时序、统计公式、构建步骤和已知限制见 <a href="README.zh-CN.md">README.zh-CN.md</a>。</p>
+
+        </div>
+        <div data-lang="en" id="doc-en">
+<div class="hero">
+  <div class="hero-kicker">1 Mbaud UART DMA · BLE-UART bridge · AT throughput</div>
+  <h1 id="en-h-1">periph_uart_tput — single-role bidirectional BLE-UART throughput demo</h1>
+  <p class="hero-sub">Single peripheral, single connection: AI-Thinker BLE UART service, 1 Mbaud UART TX DMA, AT command framework, auto DLE 251 + LE 2M, 5/5 packets per event.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Role</span><span class="meta-v">Peripheral</span></div>
+    <div class="meta-item"><span class="meta-k">UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
+    <div class="meta-item"><span class="meta-k">MTU / DLE</span><span class="meta-v">247 / 251</span></div>
+    <div class="meta-item"><span class="meta-k">Packets</span><span class="meta-v">5/5</span></div>
+    <div class="meta-item"><span class="meta-k">Measured</span><span class="meta-v">~81 kB/s zero-loss</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+<h2 id="en-h-2">Features</h2>
+<ul>
+  <li>Single peripheral, single connection; no FS / PPSP / OTA / DevInfo;</li>
+  <li>Bidirectional bridge over Char1 (phone→device) and Char2 notifications (device→phone);</li>
+  <li>1 Mbaud UART with TX DMA (CH0);</li>
+  <li>AT command framework with UART/BLE/ring/retry counters;</li>
+  <li>Auto DLE 251 + LE 2M after connect; 5/5 packets per event.</li>
+</ul>
+<h2 id="en-h-3">Full documentation</h2>
+<p>The detailed README (pin map, GATT table, AT commands, throughput formulas, build steps, limitations) is available in English: <a href="README.md">README.md</a>; Chinese: <a href="README.zh-CN.md">README.zh-CN.md</a>.</p>
+
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

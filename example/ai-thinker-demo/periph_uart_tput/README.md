@@ -1,154 +1,171 @@
-# periph_uart_tput —— 单从机双向 BLE-UART 透传 / 吞吐测试
+# periph_uart_tput — Single-role bidirectional BLE-UART bridge / throughput test
 
-基于 `example/ble_peripheral/simpleBlePeripheral` 裁剪而来：单从机、单连接，
-保留原厂的 2M PHY / DLE / 通知吞吐测试骨架，并移植了 multiconn 的
-**AT 框架 + UART TX DMA + BLE UART Vendor Service（双向透传）**。
+> [中文](README.zh-CN.md) | English
 
-与 `example/ai-thinker-demo/multiconn` 的区别：
+Derived from `example/ble_peripheral/simpleBlePeripheral`: single peripheral,
+single connection. It keeps the vendor 2M PHY / DLE / notification throughput
+skeleton and ports multiconn's **AT framework + UART TX DMA + BLE UART Vendor
+Service (bidirectional bridge)**.
 
-- 只有从机角色，没有 Central / 扫描 / 建链调度；
-- 不包含 FS、PPSP、OTA（AT+UARTOTA）、DevInfo；
-- 新增了 multiconn 缺失的 **UART → BLE** 方向，透传是双向的；
-- Keil 实测：Flash 镜像 71,560 B（69.88 KB），RW+ZI 28,088 B（27.43 KB），
-  SRAM 运行区 46.8 KB（到 ER_IROM2 还剩约 4.3 KB）。
+Differences from `example/ai-thinker-demo/multiconn`:
 
-## 1. 工程与构建
+- Peripheral role only; no Central / scanning / connection scheduling;
+- No FS, PPSP, OTA (`AT+UARTOTA`) or DevInfo;
+- Adds the missing **UART → BLE** direction, so the bridge is bidirectional;
+- Keil measurements: Flash image 71,560 B (69.88 KB), RW+ZI 28,088 B (27.43 KB),
+  SRAM runtime 46.8 KB (about 4.3 KB left before `ER_IROM2`).
 
-- 工程：`periph_uart_tput.uvprojx`（Keil MDK5 / ARMCC V5.06）
-- 主要编译宏：`MAX_NUM_LL_CONN=1`、`MTU_SIZE=247`、`HOST_CONFIG=4`、
-  `CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP`、`DEF_GAPBOND_MGR_ENABLE=0`、`USE_FS=0`
-- 新增源文件全部在 `source/user_define/`，未修改 `components/` 下 SDK 源码。
+## 1. Project and build
 
-启动流程：
+- Project: `periph_uart_tput.uvprojx` (Keil MDK5 / ARMCC V5.06)
+- Key defines: `MAX_NUM_LL_CONN=1`, `MTU_SIZE=247`, `HOST_CONFIG=4`,
+  `CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP`, `DEF_GAPBOND_MGR_ENABLE=0`, `USE_FS=0`
+- All new sources live in `source/user_define/`; no SDK source under
+  `components/` was modified.
+
+Startup:
 
 ```
 main()
- ├─ user_log_uart_init()        UART0 -> P32/P33 @1M（LOG）
- ├─ user_at_init()              UART1 -> P9/P10 @1M + DMA TX 引擎
- ├─ app_event_init()            应用事件层
- ├─ user_at_event_init()        +EVENT 上报
+ ├─ user_log_uart_init()        UART0 -> P32/P33 @1M (LOG)
+ ├─ user_at_init()              UART1 -> P9/P10 @1M + DMA TX engine
+ ├─ app_event_init()            application event layer
+ ├─ user_at_event_init()        +EVENT reporting
  └─ app_main() -> OSAL
       └─ SimpleBLEPeripheral_Init()
            ├─ UartService_AddService()
-           ├─ user_at_ble_uart_init()   BLE UART 服务 RX 回调 + TIM5 守卫
-           ├─ user_at_bind_task()       AT 解析移入任务上下文
-           ├─ uart_bridge_init()        UART -> BLE 桥
+           ├─ user_at_ble_uart_init()   BLE UART RX callback + TIM5 guard
+           ├─ user_at_bind_task()       AT parsing moved to task context
+           ├─ uart_bridge_init()        UART -> BLE bridge
            └─ user_ble_phy_init()       DLE 251 + LE 2M
 ```
 
-## 1.1 资源占用（Keil MDK5 / ARMCC，-O3 实测）
+## 1.1 Resource usage (Keil MDK5 / ARMCC, -O3 measured)
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
 | Code / RO-data | 66,972 / 2,604 B |
-| Total RO | 69,576 B（67.95 KB） |
-| Total RW（RW-data + ZI-data） | 28,088 B（27.43 KB） |
-| Flash 镜像（Total ROM） | **71,560 B（69.88 KB）** |
-| SRAM 运行区 `ER_IROM1` | **46,800 B**；到 `ER_IROM2`（0x1fffe000）还剩 4,344 B |
+| Total RO | 69,576 B (67.95 KB) |
+| Total RW (RW-data + ZI-data) | 28,088 B (27.43 KB) |
+| Flash image (Total ROM) | **71,560 B (69.88 KB)** |
+| SRAM `ER_IROM1` | **46,800 B**; 4,344 B left to `ER_IROM2` (0x1fffe000) |
 | XIP `ER_ROM_XIP` | 44,996 B / 131,072 B |
 
-> 原厂 scatter 把 RF DTM/直测代码放在 0x1fffc000（16 KB），本 demo 的 SRAM
-> 增量会与之重叠，因此把它移到 **0x1fffe000（4 KB）**；RF DTM 实际只占约
-> 0xEC0。改动只在 `scatter_load.sct`，不影响 SDK。
+> The vendor scatter places the RF DTM/direct-test code at 0x1fffc000 (16 KB).
+> This demo's SRAM growth would overlap it, so it was moved to **0x1fffe000
+> (4 KB)**; RF DTM actually uses about 0xEC0. The change is only in
+> `scatter_load.sct` and does not touch the SDK.
 
-## 2. 引脚
+## 2. Pins
 
-| 功能 | 引脚 | 参数 |
+| Function | Pins | Parameters |
 |---|---|---|
-| AT / 透传 UART1 | P9=TX，P10=RX | 1000000 8N1 |
-| LOG UART0 | P32=TX，P33=RX（仅 QFN32） | 1000000 |
+| AT / bridge UART1 | P9=TX, P10=RX | 1000000 8N1 |
+| LOG UART0 | P32=TX, P33=RX (QFN32 only) | 1000000 |
 | SWD | P02 / P03 | — |
-| RF 直测入口 | P20 上电为高 | `rf_phy_direct_test()` |
+| RF direct-test entry | P20 high at boot | `rf_phy_direct_test()` |
 
-> 1 Mbaud 是当前硬件/时钟方案下选定的速率（48 MHz 时 pclk/16 = 3 MHz，分频整数）。
-> AT 串口同时是透传数据口。
+> 1 Mbaud is the selected rate for the current hardware/clock scheme (48 MHz:
+> pclk/16 = 3 MHz, integer divider). The AT UART is also the bridge data port.
 
-## 3. GATT 服务
+## 3. GATT services
 
-| 服务 | UUID | 特征 |
+| Service | UUID | Characteristics |
 |---|---|---|
-| AI-Thinker BLE UART | `55535343-FE7D-4AE5-8FA9-9FAFD205E455` | Char1 `49535343-8841-43F4-A8D4-ECBE34729BB3`：Write / WriteWithoutResp（手机→设备）<br>Char2 `49535343-1E4D-4BD9-BA61-23C647249616`：Read / Notify（设备→手机） |
-| SimpleProfile | `0xFFF0` | 保留原有 Char6（0xFFF6 Notify）/ Char7（0xFFF7 控制）用于原厂吞吐/延迟测试 |
+| AI-Thinker BLE UART | `55535343-FE7D-4AE5-8FA9-9FAFD205E455` | Char1 `49535343-8841-43F4-A8D4-ECBE34729BB3`: Write / WriteWithoutResp (phone→device)<br>Char2 `49535343-1E4D-4BD9-BA61-23C647249616`: Read / Notify (device→phone) |
+| SimpleProfile | `0xFFF0` | Keeps the vendor Char6 (0xFFF6 Notify) / Char7 (0xFFF7 control) for vendor throughput/latency tests |
 
-使用前请在手机端对 Char2 写 CCCD `01 00` 使能通知。
+Write CCCD `01 00` to Char2 on the phone to enable notifications before use.
 
-## 4. AT 命令（UART1，回车换行结尾）
+## 4. AT commands (UART1, CR/LF terminated)
 
-| 命令 | 说明 |
+| Command | Description |
 |---|---|
-| `AT` | 握手，返回 OK |
-| `AT+HELP` | 列出命令 |
-| `AT+VERSION` | 版本 |
-| `AT+RAW` | 进入**双向**透传模式（`+++` 或断连退出） |
-| `AT+STAT` | 统计：`RX/UART/DROP/DCNT/DRX/RFULL/UL/ULDROP/RETRY/RINGDROP/ATDROP/CONN` |
-| `AT+STAT=0` | 清零统计 |
-| `AT+PHY=1\|2` | 请求 1M / 2M PHY |
-| `AT+DLEN=<27..251>` | 请求 DLE（建议 251） |
-| `AT+CONNINT=<units>` | 请求连接间隔，单位 1.25 ms（6=7.5 ms，12=15 ms） |
-| `AT+RST` | 软复位 |
+| `AT` | Handshake, returns OK |
+| `AT+HELP` | List commands |
+| `AT+VERSION` | Version |
+| `AT+RAW` | Enter **bidirectional** bridge mode (`+++` or disconnect to exit) |
+| `AT+STAT` | Statistics: `RX/UART/DROP/DCNT/DRX/RFULL/UL/ULDROP/RETRY/RINGDROP/ATDROP/CONN` |
+| `AT+STAT=0` | Clear statistics |
+| `AT+PHY=1\|2` | Request 1M / 2M PHY |
+| `AT+DLEN=<27..251>` | Request DLE (251 recommended) |
+| `AT+CONNINT=<units>` | Request connection interval, 1.25 ms units (6=7.5 ms, 12=15 ms) |
+| `AT+RST` | Soft reset |
 
-透传模式下：
+In bridge mode:
 
-- UART → BLE：所有串口字节进入 4 KB 环形缓冲，在任务上下文通过
-  `UartService_SendNotify()` 发往 Char2；`blePending` 时保留数据并在 5 ms 后重试。
-- BLE → UART：Char1 写入回调把数据直接送 UART TX（DMA 环 4 KB）；AT 模式下以
-  `+DATA,<handle>,<len>,<hex>` 上报，RAW 模式下原样输出。
-- `+++` 退出仍保留 1 s 前后守卫。
+- UART → BLE: every serial byte enters a 4 KB ring and is sent to Char2 by
+  `UartService_SendNotify()` in task context; on `blePending` the data is kept
+  and retried after 5 ms.
+- BLE → UART: the Char1 write callback sends data directly to the UART TX DMA
+  ring (4 KB); in AT mode it is reported as `+DATA,<handle>,<len>,<hex>`, in RAW
+  mode it is output as-is.
+- `+++` still has a 1 s guard before and after.
 
-## 5. 吞吐配置
+## 5. Throughput configuration
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 每事件包数 TX / RX | 5 / 5 |
-| `LL_LINKBUF_CFG_NUM` | 8（= (5+5-2)×1） |
-| LL 包版本 | BLE 5.1（251 字节 LL payload，MTU 247 → 244 字节通知） |
-| 自动链路调优 | 连接后 300 ms 请求 DLE 251，再过 50 ms 请求 2M PHY |
-| RF FIFO | `LL_HW_FIFO_TX_2K_RX_2K`（双向各 5×262 B ≈ 1.3 KB） |
-| 系统时钟 | 48 MHz，`PWR_MODE_NO_SLEEP`（测试期） |
-| OSAL 堆 | 4 KB + 512（5 个 244 B 通知排队 + GATT 消息） |
+| Packets per event TX / RX | 5 / 5 |
+| `LL_LINKBUF_CFG_NUM` | 8 (= (5+5-2)×1) |
+| LL packet version | BLE 5.1 (251-byte LL payload, MTU 247 → 244-byte notifications) |
+| Automatic tuning | 300 ms after connect request DLE 251; 50 ms later request 2M PHY |
+| RF FIFO | `LL_HW_FIFO_TX_2K_RX_2K` (each direction 5×262 B ≈ 1.3 KB) |
+| System clock | 48 MHz, `PWR_MODE_NO_SLEEP` (during test) |
+| OSAL heap | 4 KB + 512 (5 queued 244 B notifications + GATT messages) |
 
-预期（244 B/包，理论值）：
+Expected (244 B/packet, theoretical):
 
-| PHY | 包/事件 | 间隔 | 吞吐 |
+| PHY | Packets/event | Interval | Throughput |
 |---|---|---|---|
-| 1M | 5 | 15 ms | ≈81 kB/s（UART 1 Mbaud 零丢包基线） |
+| 1M | 5 | 15 ms | ≈81 kB/s (UART 1 Mbaud zero-loss baseline) |
 | 2M | 5 | 10 ms | ≈122 kB/s |
 | 2M | 5 | 7.5 ms | ≈163 kB/s |
-| 2M | 6 | 7.5 ms | ≈195 kB/s（临界） |
+| 2M | 6 | 7.5 ms | ≈195 kB/s (borderline) |
 
-> 注意：AT UART 只有 1 Mbaud（≈100 kB/s 理论上限），所以 BLE↔UART 透传的
-> 端到端吞吐会被 UART 卡在约 81~100 kB/s；若要验证 2M PHY 的空口上限，
-> 请直接用 BLE 侧测试（SimpleProfile 通知测试或第二块 PB-03 作为 Central），
-> 不要经过串口。
+> The AT UART is only 1 Mbaud (≈100 kB/s theoretical ceiling), so the BLE↔UART
+> bridge is limited to about 81~100 kB/s by the UART. To measure the 2M PHY air
+> ceiling, test on the BLE side directly (SimpleProfile notification test or a
+> second PB-03 as Central), without the serial port.
 
-## 6. 测试步骤
+## 6. Test steps
 
-1. 烧录固件，AT 串口 1 Mbaud 打开，发 `AT` 应回 `OK`。
-2. 手机连接设备，找到 `55535343-…` 服务，使能 Char2 通知。
-3. 发 `AT+PHY=2`、`AT+DLEN=251`、`AT+CONNINT=6`（或 12）。
-   **零丢包透传请用 1M PHY + 15 ms**（`AT+PHY=1` + `AT+CONNINT=12`，约 81 kB/s）；
-   7.5 ms + 2M 的空口速率可到 120~160 kB/s，超过 1 Mbaud UART 的排水能力，
-   `RFULL/DROP` 会持续增长——这是 UART 瓶颈，不是 BLE 丢包。
-4. 发 `AT+RAW` 进入透传；串口打字 → 手机应收到通知；手机写 Char1 → 串口应收到数据。
-5. 发 `+++`（前后各静默 1 s）退出，`AT+STAT` 查看双向字节数与丢包计数。
-6. 分方向压力测试：
-   - **手机 → 设备（Char1 Write Without Response）**：看 `DROP/DCNT/RFULL`；
-     `DROP = RX - UART`，`RFULL = DCNT` 表示全部丢失都来自 UART TX DMA 环满。
-   - **串口 → 手机**：看 `UL/ULDROP/RETRY/RINGDROP`；`ULDROP` 增长而 `UL=0`
-     通常说明手机没有使能 Char2 的 CCCD 通知。
-   - `AT+STAT=0` 清零后跑固定 10 s 再读，才能算吞吐（字节数 ÷ 时间）。
+1. Flash the firmware, open the AT UART at 1 Mbaud, send `AT`; expect `OK`.
+2. Connect the phone, find the `55535343-…` service, enable Char2 notifications.
+3. Send `AT+PHY=2`, `AT+DLEN=251`, `AT+CONNINT=6` (or 12).
+   **For zero-loss bridging use 1M PHY + 15 ms** (`AT+PHY=1` + `AT+CONNINT=12`,
+   about 81 kB/s). At 7.5 ms + 2M the air rate can reach 120~160 kB/s, above the
+   1 Mbaud UART drain capacity; `RFULL/DROP` will keep growing — that is the UART
+   bottleneck, not BLE packet loss.
+4. Send `AT+RAW` to enter bridge mode; type on the serial port → the phone should
+   receive notifications; write Char1 on the phone → the serial port should
+   receive data.
+5. Send `+++` (1 s silence before and after) to exit; use `AT+STAT` to inspect
+   byte counts and loss counters.
+6. Per-direction stress tests:
+   - **Phone → device (Char1 Write Without Response)**: watch
+     `DROP/DCNT/RFULL`; `DROP = RX - UART`; `RFULL = DCNT` means all loss is from
+     the UART TX DMA ring being full.
+   - **Serial → phone**: watch `UL/ULDROP/RETRY/RINGDROP`; `ULDROP` growing while
+     `UL=0` usually means the phone did not enable Char2 CCCD.
+   - Clear with `AT+STAT=0`, run a fixed 10 s, then read; throughput = bytes ÷ time.
 
-## 7. 已知约束
+## 7. Known constraints
 
-- **不要把每事件包数提到 8/8**：加密链路上会出现 0x3D（MIC failure）立即断连；
-  5/5、6/6 已验证稳定。
-- UART1 RX FIFO 只有 16 字节，1 Mbaud 下仅约 160 µs 余量；BLE 中断抢占时可能
-  溢出。当前用 4 KB 软件环 + 任务上下文处理，若实测 `RINGDROP` 增长，请降低
-  AT 波特率或增加硬件流控。
-- UART1 双向同时跑满时，1 Mbaud 就是瓶颈；这是硬件/主机限制，不是 BLE 侧。
-- `AT+STAT` 的 `RX` 是 BLE→UART 方向，`UL` 是 UART→BLE 方向。
-- `DROP` 与 `DCNT/RFULL` 的关系：丢包按**整条通知**拒绝，单次约 244 B；
-  `DROP / DCNT ≈ 244` 就说明是 UART TX DMA 环满导致的，而不是 ATT/BLE 层丢包。
-- 4 KB TX 环只能吸收突发；持续过载时丢包是必然的。要零丢包，必须把 BLE
-  输入速率压到 UART 排水能力以下（1M/15ms/5 包 ≈ 81 kB/s），或在应用层做
-  BLE 流控（credit/stop notify）。
+- **8/8 on an encrypted link** causes an immediate 0x3D (MIC failure) disconnect.
+  This demo is plaintext (`DEF_GAPBOND_MGR_ENABLE=0`), but
+  `LL_HW_FIFO_TX_2K_RX_2K` has only 2 KB per direction, so 8 × 262 B = 2,096 B
+  does not fit; the practical maximum is 7/7. 5/5 is the validated stable profile.
+- UART1 RX FIFO is only 16 bytes; at 1 Mbaud there is only about 160 µs of
+  margin. A BLE interrupt can overflow it. The current design uses a 4 KB
+  software ring and task-context processing; if `RINGDROP` grows in practice,
+  lower the AT baud rate or add hardware flow control.
+- With both UART1 directions at full rate, 1 Mbaud is the bottleneck; this is a
+  hardware/host limit, not a BLE limit.
+- `AT+STAT` `RX` is BLE→UART; `UL` is UART→BLE.
+- `DROP` and `DCNT/RFULL`: loss rejects a whole notification, about 244 B per
+  event; `DROP / DCNT ≈ 244` means the UART TX DMA ring is full, not an
+  ATT/BLE-layer loss.
+- The 4 KB TX ring only absorbs bursts; sustained overload must drop. For zero
+  loss, keep the BLE input below the UART drain capacity (1M/15ms/5 packets
+  ≈ 81 kB/s), or add application-level BLE flow control (credit/stop notify).

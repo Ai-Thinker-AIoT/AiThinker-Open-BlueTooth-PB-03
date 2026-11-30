@@ -6,7 +6,6 @@
   <title>slboot（Bootloader） | slboot (Bootloader)</title>
   <link rel="stylesheet" href="../../../docs/assets/doc.css" />
   <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
-
 </head>
 <body>
   <header class="topbar">
@@ -34,8 +33,12 @@
 <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
 <a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
 <a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
+<a class="nav-item" href="../periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
+<a class="nav-item" href="../periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
+<a class="nav-item" href="../spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
 <a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
-<a class="nav-item active" href="README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+<a class="nav-item active" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
 </div>
     </aside>
 
@@ -45,16 +48,16 @@
           <div class="hero">
   <div class="hero-kicker">SLB OTA · Bootloader</div>
   <h1 id="zh-h-1">slboot —— SLB OTA Bootloader</h1>
-  <p class="hero-sub">原厂 SLB（Smart Low-power Bootloader）引导器：上电后检查 Flash 交换区，校验通过则把新镜像搬移到运行区并跳转，否则直接启动当前应用。</p>
+  <p class="hero-sub">原厂 SLB（Smart Low-power Bootloader）引导器：上电后检查 Flash 交换区，校验通过则把新镜像搬移到运行区，再经 <code>ota_flash_load_app()</code> 加载并跳转执行应用。</p>
   <div class="hero-meta">
     <div class="meta-item"><span class="meta-k">类型</span><span class="meta-v">Bootloader</span></div>
-    <div class="meta-item"><span class="meta-k">交换区标记</span><span class="meta-v"><code>&quot;OTAF&quot;</code></span></div>
+    <div class="meta-item"><span class="meta-k">交换区</span><span class="meta-v"><code>0x11055000</code> (<code>&quot;OTAF&quot;</code>)</span></div>
     <div class="meta-item"><span class="meta-k">应用入口</span><span class="meta-v"><code>0x1FFF1838</code></span></div>
     <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil + GCC</span></div>
     <div class="meta-item"><span class="meta-k">配套应用</span><span class="meta-v">slb_ota · multiconn</span></div>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/slboot</code></td></tr><tr><td>工程文件</td><td><code>slboot/slboot.uvprojx</code>（Keil MDK5）<br /><code>slboot/gcc/Makefile</code>（GCC）</td></tr><tr><td>配套示例</td><td><code>example/ai-thinker-demo/slb_ota</code>（PPSP OTA 应用）<br /><code>example/ai-thinker-demo/multiconn</code>（UART Xmodem OTA 应用）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/slboot</code></td></tr><tr><td>工程文件</td><td><code>slboot.uvprojx</code>（Keil MDK5）<br /><code>gcc/Makefile</code>（GCC）</td></tr><tr><td>配套示例</td><td><a href="../slb_ota/README.html"><code>../slb_ota</code></a>（PPSP OTA 应用）<br /><a href="../multiconn/README.html"><code>../multiconn</code></a>（UART Xmodem OTA 应用）</td></tr></tbody></table></div>
 <hr />
 <h2 id="zh-h-2">一、功能概述</h2>
 <p>SLB（Smart Low-power Bootloader）是原厂提供的 OTA bootloader 示例。上电后：</p>
@@ -66,72 +69,101 @@
 <p><code>slboot_main()</code>（<code>Source/slboot.c</code>）的执行顺序：</p>
 <div class="flow">
   <span class="flow-step"><span class="n">1</span>上电初始化</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">2</span>读取交换区</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">3</span>校验镜像</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">4</span>搬移镜像</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">5</span>跳转应用</span>
+  <span class="flow-step"><span class="n">2</span>检查交换区</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">3</span>CRC/MIC 校验与搬移</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">4</span>加载 SRAM 分区</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">5</span>开 Bypass 跳转</span>
 </div>
-<ol><li><strong><code>slb_boot_load_exch_zone()</code></strong> —— 检查 Flash 交换区： - 读取交换区首 4 字节，若不是 <span class="hl"><code>&quot;OTAF&quot;</code></span> 标记则直接进入第 2 步； - 校验分区数（<code>2 ~ OTAF_PARTITION_NUM_MAX</code>）； - 校验交换区固件的版本 / 器件类型 / 硬件版本 / 启动地址与当前固件是否匹配； - 校验通过则调用 <code>slb_apply_exch_zone_to_fw()</code> 把新镜像搬移到运行区，并清除交换区标记； - 任意校验失败都会删除交换区（<code>SLB_DELETE_EXCHANGE_ZONE()</code>），避免反复启动失败。</li><li><strong><code>run_application()</code></strong> —— 读取应用入口地址（<code>__APP_RUN_ADDR__</code> / <code>ota_slb_xip_addr</code>）， 关闭 Cache bypass 后跳转执行应用。</li></ol>
+<ol>
+  <li><strong><code>slb_boot_load_exch_zone()</code></strong> —— 检查 Flash 交换区（<code>SLB_EXCH_AREA_BASE = 0x11055000</code>）：
+    <ul>
+      <li>读取交换区首 4 字节，若不是 <span class="hl"><code>&quot;OTAF&quot;</code></span> 标记则直接进入第 2 步；</li>
+      <li>校验分区数（<code>2 ~ OTAF_PARTITION_NUM_MAX</code>）；</li>
+      <li>校验分区 0 运行地址高 16 位为 <code>0xFFFF</code>（<code>0xFFFFxxxx</code> 特殊信息分区），并调用 <code>slb_check_currfw_exchfw()</code>（当前在 <code>slb.c</code> 中为直接返回 <code>PPlus_SUCCESS</code> 的预留空桩，注释预留用于比对版本 / 器件类型 / 硬件版本 / 启动地址）；</li>
+      <li>调用 <code>slb_apply_exch_zone_to_fw()</code>：检查单分区大小上限（<code>&lt;= SLB_PBUF_SIZE = 16 KB + 16 B</code>），逐分区校验 CRC16（或加密场景下的 AES MIC），通过后将新镜像搬移到运行区并清除 <code>&quot;OTAF&quot;</code> 标记；</li>
+      <li>任意校验失败都会删除交换区（<code>SLB_DELETE_EXCHANGE_ZONE()</code>），避免反复启动失败。</li>
+    </ul>
+  </li>
+  <li><strong><code>run_application()</code></strong> —— 加载并跳转执行应用：
+    <ul>
+      <li>先调用 <code>ota_flash_load_app()</code>（<code>components/profiles/ota/ota_flash.c</code>），从 <code>OTAF_2nd_BOOTINFO_ADDR</code>（<code>0x11003000</code>）解析分区表、将 SRAM 分区从 <code>OTAF_APP_BANK_0_ADDR</code>（<code>0x11011000</code>）加载到 SRAM 并校验 CRC16 / 加密 MIC；</li>
+      <li><strong>开启 Cache bypass</strong>（<code>AP_PCR-&gt;CACHE_BYPASS = 1</code>，即旁路/关闭 Cache 后再跳转）；</li>
+      <li>调用 <code>jump2app(app_entry)</code>。注意：Keil（<code>__CC_ARM</code>）下 <code>jump2app()</code> 汇编硬编码 <code>LDR R0, = __APP_RUN_ADDR__</code>（<code>0x1FFF1838</code>），忽略传入参数；仅 GCC（<code>__GNUC__</code>）路径使用 <code>ota_slb_xip_addr</code>。</li>
+    </ul>
+  </li>
+</ol>
 <p>交换区与搬移逻辑的实现在 SDK 的 <code>components/profiles/slb/slb.c</code>，本目录只是引导入口。</p>
 <div class="callout callout-info">本目录基本为原厂 <code>example/OTA/slboot</code> 示例，AI-Thinker 未做功能修改<br />（仅迁移时同步了 Keil 工程的版本元数据）。</div>
 <hr />
-<h2 id="zh-h-3">二、内存布局（<code>scatter_load.sct</code>，片上 SRAM）</h2>
-<div class="table-wrap"><table><thead><tr><th>区域</th><th>起始地址</th><th>大小</th><th>说明</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>跳转表（<code>jump_table_mem_area</code>）</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>全局配置（<code>global_config_area</code>，原厂 <code>.sct</code> 原始拼写）</td></tr><tr><td><code>ER_ROM_CODE</code></td><td><code>0x1FFF1838</code></td><td>装载区 <code>0x4700</code></td><td>bootloader 主体（SRAM 运行代码，注释标注 48KB 上限）</td></tr><tr><td><code>OTA_SECTOR</code></td><td><code>0x1FFFB300</code></td><td><code>0x4100</code></td><td>SRAM 中的 16KB + 16B 分区搬移缓冲（<code>ota_partition_buffer_area</code>，非 Flash 交换区）</td></tr><tr><td><code>OTA_APP_LOADER</code></td><td><code>0x1FFFF400</code></td><td><code>0xC00</code></td><td>跳转加载器 + 栈（<code>ota_app_loader_area</code>）</td></tr></tbody></table></div>
+<h2 id="zh-h-3">二、内存与 Flash 布局</h2>
+<h3 id="zh-h-4">2.1 片上 SRAM（<code>scatter_load.sct</code>）</h3>
+<div class="table-wrap"><table><thead><tr><th>区域</th><th>起始地址</th><th>大小</th><th>说明</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>跳转表（<code>jump_table_mem_area</code>）</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>全局配置（<code>global_config_area</code>，原厂 <code>.sct</code> 原始拼写）</td></tr><tr><td><code>ER_ROM_CODE</code></td><td><code>0x1FFF1838</code></td><td>装载 <code>0x4700</code> / 执行 <code>0x9AC8</code></td><td>bootloader 主体（SRAM 运行代码；<code>.sct</code> 注释标注 48KB 总上限 = SRAM 20KB + XIP 28KB，当前 XIP 段已注释）</td></tr><tr><td><code>OTA_SECTOR</code></td><td><code>0x1FFFB300</code></td><td><code>0x4100</code></td><td>SRAM 中的 16KB + 16B 分区搬移缓冲（<code>ota_partition_buffer_area</code>，非 Flash 交换区）</td></tr><tr><td><code>OTA_APP_LOADER</code></td><td><code>0x1FFFF400</code></td><td><code>0xC00</code></td><td>跳转加载器 + 栈（<code>ota_app_loader_area</code>）</td></tr></tbody></table></div>
+<h3 id="zh-h-5">2.2 512 KB Single-Bank SLB Flash 分区</h3>
+<p>关键编译宏（<code>CFG_FLASH=512</code>、<code>CFG_OTA_BANK_MODE=OTA_SINGLE_BANK</code>、<code>USE_FCT=0</code>、<code>ON_SLB_BOOTLOADER=1</code>；定义见 <code>components/profiles/ota/ota_flash.h</code> 与 <code>slb.h</code>）：</p>
+<div class="table-wrap"><table><thead><tr><th>Flash 地址范围</th><th>大小</th><th>宏 / 分区</th><th>说明</th></tr></thead><tbody><tr><td><code>0x11002000</code>–<code>0x11002FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_1st_BOOTINFO_ADDR</code></td><td>一级引导信息 / Bootloader 元数据</td></tr><tr><td><code>0x11003000</code>–<code>0x11003FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_2nd_BOOTINFO_ADDR</code></td><td>应用分区表（<code>0x11003FF0</code> 为 <code>OTAF_2nd_BOOT_FAST_BOOT</code> 魔数）</td></tr><tr><td><code>0x11011000</code>–<code>0x1101FFFF</code></td><td><code>60 KB</code>（<code>OTAF_APP_BANK_SIZE</code>）</td><td><code>OTAF_APP_BANK_0_ADDR</code></td><td>存放应用 SRAM 分区镜像（供 <code>ota_flash_load_app()</code> 加载）</td></tr><tr><td><code>0x11020000</code>–...</td><td><code>128 KB</code>（Keil）/ <code>180 KB</code>（GCC）</td><td>应用 XIP 区</td><td>应用 XIP 代码段（<code>slb_ota</code> / <code>multiconn</code> 的 <code>ER_ROM_XIP</code>）</td></tr><tr><td><code>0x11055000</code>–<code>0x1107FFFF</code></td><td><code>172 KB</code>（<code>0x2B000</code>）</td><td><code>SLB_EXCH_AREA_BASE</code></td><td>SLB OTA Flash 交换区（<code>&quot;OTAF&quot;</code> 标记 + 分区表 + 镜像数据）</td></tr></tbody></table></div>
 <div class="callout callout-warn"><strong>这些地址必须与应用（<code>slb_ota</code> / <code>multiconn</code>）的链接脚本保持一致。</strong> 修改分区、应用起始地址、<br />芯片容量时，slboot 与应用要成对修改并重新验证升级流程。</div>
 <hr />
-<h2 id="zh-h-4">三、目录结构</h2>
+<h2 id="zh-h-6">三、目录结构</h2>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>slboot/
 ├── Source/
 │   ├── main.c              # 入口：时钟/中断/RF/HAL 初始化 → slboot_main()
-│   ├── slboot.c/.h         # 引导主流程：交换区检查 + 跳转应用
-│   ├── slboot_Main.c       # bootloader OSAL 入口
-│   ├── ota.c/.h            # OTA 协议与 Flash 读写（原厂）
-│   ├── ota_Main.c          # OTA 任务初始化
-│   ├── OSAL_ota.c          # OSAL 任务表（OTA）
-│   └── OSAL_slboot.c       # OSAL 任务表（bootloader）
+│   ├── slboot.c/.h         # 引导主流程：交换区检查 + ota_flash_load_app() + 跳转
+│   ├── slboot_Main.c       # 原厂遗留文件（未加入 Keil/GCC 构建）
+│   ├── ota.c/.h            # 原厂遗留文件（未调用；仅 GCC Makefile 仍编译 ota.c）
+│   ├── ota_Main.c          # 原厂遗留文件（未加入 Keil/GCC 构建）
+│   ├── OSAL_ota.c          # 原厂遗留文件（未加入 Keil/GCC 构建）
+│   └── OSAL_slboot.c       # 原厂遗留文件（未加入 Keil/GCC 构建）
+├── RTE/Device/ARMCM0/      # CMSIS 启动文件（startup_ARMCM0.s / system_ARMCM0.c）
 ├── bin/
-│   ├── ER_ROM_CODE         # Keil `fromelf --bin` 导出的分段产物（沿袭原厂随仓保留）
+│   ├── ER_ROM_CODE         # Keil fromelf --bin 导出的分段产物（沿袭原厂随仓保留）
 │   ├── JUMP_TABLE
 │   ├── OTA_APP_LOADER
 │   └── OTA_SECTOR
 ├── gcc/                    # GCC 构建：Makefile、slb_components.cflags/.mk、
-│                           # phy6222_slb_start.s、phy6222_slb_cstart.c
-├── slboot.uvprojx          # Keil 工程
-├── scatter_load.sct        # Keil 内存布局
+│                           # phy6222_slb_start.s、phy6222_slb_cstart.c、output/slboot.ihex
+├── slboot.uvprojx          # Keil 工程（实际编译 Source/main.c + Source/slboot.c）
+├── scatter_load.sct        # Keil SRAM 内存布局
 ├── slb.ld / slb_xip.ld     # GCC 链接脚本
 ├── ram.ini                 # 调试初始化脚本
 └── ooo_bin.py              # hex 解析 / 打包辅助脚本</code></pre></div>
 <div class="callout callout-info"><code>bin/</code> 下的 4 个文件是 <strong>Keil <code>fromelf --bin</code> 导出的分段产物</strong>（沿袭原厂随仓保留，供直接烧录/合并镜像参考；<br />在 Keil 中重新编译 <code>slboot</code> 时会被覆盖），<span class="hl-danger">不要删除，也不要将 <code>bin/</code> 加入 <code>.gitignore</code></span>。</div>
 <hr />
-<h2 id="zh-h-5">四、编译</h2>
-<h3 id="zh-h-6">Keil MDK5</h3>
-<p>打开 <code>slboot.uvprojx</code> 直接编译，编译输出：</p>
+<h2 id="zh-h-7">四、编译</h2>
+<h3 id="zh-h-8">Keil MDK5</h3>
+<p>打开 <code>slboot.uvprojx</code> 直接编译（推荐），编译输出：</p>
 <ul><li><code>Objects/slboot.axf</code>、<code>Listings/</code>（已被 <code>.gitignore</code> 忽略）</li><li><code>bin/slboot.hex</code>（<code>fromelf --i32combined</code>，已被 <code>*.hex</code> 忽略）</li><li><code>bin/ER_ROM_CODE</code>、<code>bin/JUMP_TABLE</code>、<code>bin/OTA_APP_LOADER</code>、<code>bin/OTA_SECTOR</code>（<code>fromelf --bin</code>）</li></ul>
-<h3 id="zh-h-7">GCC</h3>
+<h3 id="zh-h-9">GCC</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd gcc
 make -j</code></pre></div>
-<p>输出 <code>gcc/output/slboot.elf</code>、<code>slboot.bin</code>、<code>slboot.ihex</code>。</p>
+<p>输出 <code>gcc/output/slboot.elf</code>、<code>slboot.bin</code>、<code>slboot.ihex</code>、<code>slboot.asm</code> 及 <code>gcc/build.map</code>。</p>
+<div class="callout callout-warn"><strong>GCC 构建已知差异</strong>（<code>gcc/Makefile</code> 与 <code>gcc/slb_components.cflags</code>）：
+  <ul>
+    <li><code>Makefile</code> 默认使用 <code>slb_xip.ld</code>（缺少 <code>slb.ld</code> 中定义的 <code>.slbuffer</code> / <code>.slbloader</code> 段），且头文件路径 <code>-I$(PROJ_ROOT)/source</code> 为小写，在区分大小写的文件系统上会与 <code>Source/</code> 不匹配；</li>
+    <li><code>slb_components.cflags</code> 定义 <code>DEBUG_INFO=1</code> 且缺少 <code>CFG_QFN32</code>，而 Keil 工程为 <code>DEBUG_INFO=0</code> 且带 <code>CFG_QFN32</code>。</li>
+  </ul>
+  如无特殊定制需求，建议优先使用 Keil 工程编译。
+</div>
 <hr />
-<h2 id="zh-h-8">五、烧录顺序</h2>
-<ol><li>用 PHY62xx 下载工具先烧 <strong>slboot</strong>（按 <code>scatter_load.sct</code> 的分区）；</li><li>再烧应用（如 <code>slb_ota</code> 或 <code>multiconn</code>）；</li><li>之后应用侧 OTA 升级时，设备复位后由 slboot 自动完成交换区搬移，无需再次接线。</li></ol>
+<h2 id="zh-h-10">五、烧录顺序</h2>
+<ol><li>用 PHY62xx 下载工具先烧 <strong>slboot</strong>（烧录 <code>bin/slboot.hex</code> 或对应 SLB 引导分段；注：<code>scatter_load.sct</code> 仅描述片上 SRAM 布局）；</li><li>再烧应用（如 <a href="../slb_ota/README.html"><code>../slb_ota</code></a> 或 <a href="../multiconn/README.html"><code>../multiconn</code></a>）；</li><li>之后应用侧 OTA 升级时，设备复位后由 slboot 自动完成交换区（<code>0x11055000</code>）搬移，无需再次接线。</li></ol>
 <hr />
-<h2 id="zh-h-9">六、注意事项</h2>
-<ul><li>本目录是<strong>引导器</strong>，不含用户业务逻辑；业务 OTA 通道在应用侧（见 <code>../slb_ota</code> 或 <code>../multiconn</code>）。</li><li><code>run_application()</code> 通过 <code>Source/slboot.c</code> 中硬编码的宏 <code>#define __APP_RUN_ADDR__ (0x1FFF1838)</code>（或 XIP 应用对应的 <code>ota_slb_xip_addr</code>）跳转；修改应用起始地址时须同步保持与应用 <code>scatter_load.sct</code> 中的 <code>ER_IROM1</code> 一致。</li><li><code>ooo_bin.py</code> 依赖 Python 的 <code>intelhex</code> 包：<code>pip install intelhex</code>。</li></ul>
+<h2 id="zh-h-11">六、注意事项</h2>
+<ul><li>本目录是<strong>引导器</strong>，不含用户业务逻辑；业务 OTA 通道在应用侧（见 <a href="../slb_ota/README.html"><code>../slb_ota</code></a> 或 <a href="../multiconn/README.html"><code>../multiconn</code></a>）。</li><li><code>run_application()</code> 通过 <code>Source/slboot.c</code> 中硬编码的宏 <code>#define __APP_RUN_ADDR__ (0x1FFF1838)</code> 跳转（Keil 汇编写死该地址；仅 GCC 在 <code>ota_slb_xip_addr != 0</code> 时使用该地址）；修改应用起始地址时须同步保持与应用 <code>scatter_load.sct</code> 中的 <code>ER_IROM1</code> 一致。</li><li><code>ooo_bin.py</code> 依赖 Python 的 <code>intelhex</code> 包：<code>pip install intelhex</code>。</li></ul>
         </div>
         <div data-lang="en" id="doc-en">
           <div class="hero">
   <div class="hero-kicker">SLB OTA · Bootloader</div>
   <h1 id="en-h-1">slboot — SLB OTA Bootloader</h1>
-  <p class="hero-sub">The vendor SLB (Smart Low-power Bootloader) bootloader: on power-up it checks the Flash exchange area, moves a validated image into the running area and jumps to it, otherwise it boots the current application directly.</p>
+  <p class="hero-sub">The vendor SLB (Smart Low-power Bootloader) bootloader: on power-up it checks the Flash exchange area, moves a validated image into the running area, loads SRAM partitions via <code>ota_flash_load_app()</code> and jumps to the application.</p>
   <div class="hero-meta">
     <div class="meta-item"><span class="meta-k">Type</span><span class="meta-v">Bootloader</span></div>
-    <div class="meta-item"><span class="meta-k">Exchange marker</span><span class="meta-v"><code>&quot;OTAF&quot;</code></span></div>
+    <div class="meta-item"><span class="meta-k">Exchange area</span><span class="meta-v"><code>0x11055000</code> (<code>&quot;OTAF&quot;</code>)</span></div>
     <div class="meta-item"><span class="meta-k">App entry</span><span class="meta-v"><code>0x1FFF1838</code></span></div>
     <div class="meta-item"><span class="meta-k">Build</span><span class="meta-v">Keil + GCC</span></div>
     <div class="meta-item"><span class="meta-k">Used by</span><span class="meta-v">slb_ota · multiconn</span></div>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/slboot</code></td></tr><tr><td>Project files</td><td><code>slboot/slboot.uvprojx</code> (Keil MDK5)<br /><code>slboot/gcc/Makefile</code> (GCC)</td></tr><tr><td>Companion examples</td><td><code>example/ai-thinker-demo/slb_ota</code> (PPSP OTA application)<br /><code>example/ai-thinker-demo/multiconn</code> (UART Xmodem OTA application)</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/slboot</code></td></tr><tr><td>Project files</td><td><code>slboot.uvprojx</code> (Keil MDK5)<br /><code>gcc/Makefile</code> (GCC)</td></tr><tr><td>Companion examples</td><td><a href="../slb_ota/README.html"><code>../slb_ota</code></a> (PPSP OTA application)<br /><a href="../multiconn/README.html"><code>../multiconn</code></a> (UART Xmodem OTA application)</td></tr></tbody></table></div>
 <hr />
 <h2 id="en-h-2">1. Overview</h2>
 <p>SLB (Smart Low-power Bootloader) is the OTA bootloader example provided by the vendor. On power-up:</p>
@@ -143,57 +175,86 @@ make -j</code></pre></div>
 <p><code>slboot_main()</code> (<code>Source/slboot.c</code>) runs in this order:</p>
 <div class="flow">
   <span class="flow-step"><span class="n">1</span>Power-up init</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">2</span>Read exchange</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">3</span>Validate image</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">4</span>Move image</span><span class="flow-arrow">→</span>
-  <span class="flow-step"><span class="n">5</span>Jump to app</span>
+  <span class="flow-step"><span class="n">2</span>Check exchange</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">3</span>Verify &amp; move</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">4</span>Load SRAM parts</span><span class="flow-arrow">→</span>
+  <span class="flow-step"><span class="n">5</span>Bypass &amp; jump</span>
 </div>
-<ol><li><strong><code>slb_boot_load_exch_zone()</code></strong> — checks the Flash exchange area: - Reads the first 4 bytes of the exchange area; if they are not the <span class="hl"><code>&quot;OTAF&quot;</code></span> marker, continue to step 2; - Validates the partition count (<code>2 ~ OTAF_PARTITION_NUM_MAX</code>); - Validates that the version / device type / hardware version / start address of the firmware in the exchange area match the current firmware; - If validation succeeds, calls <code>slb_apply_exch_zone_to_fw()</code> to move the new image into the running area and clears the exchange-area marker; - If any check fails, the exchange area is deleted (<code>SLB_DELETE_EXCHANGE_ZONE()</code>) to avoid repeated boot failures.</li><li><strong><code>run_application()</code></strong> — reads the application entry address (<code>__APP_RUN_ADDR__</code> / <code>ota_slb_xip_addr</code>), disables cache bypass and jumps to the application.</li></ol>
+<ol>
+  <li><strong><code>slb_boot_load_exch_zone()</code></strong> — checks the Flash exchange area (<code>SLB_EXCH_AREA_BASE = 0x11055000</code>):
+    <ul>
+      <li>Reads the first 4 bytes of the exchange area; if they are not the <span class="hl"><code>&quot;OTAF&quot;</code></span> marker, continues to step 2;</li>
+      <li>Validates the partition count (<code>2 ~ OTAF_PARTITION_NUM_MAX</code>);</li>
+      <li>Validates that partition 0 has a special run address (<code>0xFFFFxxxx</code>) and calls <code>slb_check_currfw_exchfw()</code> (currently a reserved vendor stub in <code>slb.c</code> that returns <code>PPlus_SUCCESS</code> directly; comments note version / device type / hardware version / boot address matching as an extension hook);</li>
+      <li>Calls <code>slb_apply_exch_zone_to_fw()</code>, which checks each partition size (<code>&lt;= SLB_PBUF_SIZE = 16 KB + 16 B</code>), verifies per-partition CRC16 (or AES MIC when encrypted), moves the new image into the running Flash/SRAM area, and clears the <code>&quot;OTAF&quot;</code> marker;</li>
+      <li>If any check fails, deletes the exchange area (<code>SLB_DELETE_EXCHANGE_ZONE()</code>) to avoid repeated boot failures.</li>
+    </ul>
+  </li>
+  <li><strong><code>run_application()</code></strong> — loads and jumps to the application:
+    <ul>
+      <li>Calls <code>ota_flash_load_app()</code> (<code>components/profiles/ota/ota_flash.c</code>) to read partition metadata from <code>OTAF_2nd_BOOTINFO_ADDR</code> (<code>0x11003000</code>), copy SRAM partitions from <code>OTAF_APP_BANK_0_ADDR</code> (<code>0x11011000</code>), and verify CRC16 / encryption MIC;</li>
+      <li><strong>Enables cache bypass</strong> (<code>AP_PCR-&gt;CACHE_BYPASS = 1</code>, bypassing/disabling Cache before jumping);</li>
+      <li>Calls <code>jump2app(app_entry)</code>. Note: in Keil (<code>__CC_ARM</code>), <code>jump2app()</code> assembly hardcodes <code>LDR R0, = __APP_RUN_ADDR__</code> (<code>0x1FFF1838</code>), ignoring the <code>entry</code> argument; <code>ota_slb_xip_addr</code> is only used on the GCC (<code>__GNUC__</code>) path.</li>
+    </ul>
+  </li>
+</ol>
 <p>The exchange area and move logic are implemented in the SDK's <code>components/profiles/slb/slb.c</code>; this directory only contains the boot entry.</p>
 <div class="callout callout-info">This directory is essentially the vendor <code>example/OTA/slboot</code> example; AI-Thinker made no functional changes<br />(only the Keil project version metadata was synchronised during the migration).</div>
 <hr />
-<h2 id="en-h-3">2. Memory Layout (<code>scatter_load.sct</code>, SRAM)</h2>
-<div class="table-wrap"><table><thead><tr><th>Region</th><th>Start</th><th>Size</th><th>Description</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>Jump table (<code>jump_table_mem_area</code>)</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>Global configuration (<code>global_config_area</code>, original vendor spelling in <code>.sct</code>)</td></tr><tr><td><code>ER_ROM_CODE</code></td><td><code>0x1FFF1838</code></td><td>load region <code>0x4700</code></td><td>Bootloader body (SRAM code; comment notes 48 KB total OTA ROM limit)</td></tr><tr><td><code>OTA_SECTOR</code></td><td><code>0x1FFFB300</code></td><td><code>0x4100</code></td><td>SRAM 16 KB + 16 B partition move buffer (<code>ota_partition_buffer_area</code>, not the Flash exchange area)</td></tr><tr><td><code>OTA_APP_LOADER</code></td><td><code>0x1FFFF400</code></td><td><code>0xC00</code></td><td>Jump loader + stack (<code>ota_app_loader_area</code>)</td></tr></tbody></table></div>
-<div class="callout callout-warn"><strong>These addresses must match the application's (<code>slb_ota</code> / <code>multiconn</code>) linker script.</strong> When changing<br />partitions, the application start address or the chip capacity, modify slboot and the application as a pair<br />and re-verify the upgrade flow.</div>
+<h2 id="en-h-3">2. Memory and Flash Layout</h2>
+<h3 id="en-h-4">2.1 On-chip SRAM (<code>scatter_load.sct</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th>Region</th><th>Start</th><th>Size</th><th>Description</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>Jump table (<code>jump_table_mem_area</code>)</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>Global configuration (<code>global_config_area</code>, original vendor spelling in <code>.sct</code>)</td></tr><tr><td><code>ER_ROM_CODE</code></td><td><code>0x1FFF1838</code></td><td>load <code>0x4700</code> / exec <code>0x9AC8</code></td><td>Bootloader body (SRAM code; <code>.sct</code> comment notes 48 KB limit = 20 KB SRAM + 28 KB XIP, with XIP commented out)</td></tr><tr><td><code>OTA_SECTOR</code></td><td><code>0x1FFFB300</code></td><td><code>0x4100</code></td><td>SRAM 16 KB + 16 B partition move buffer (<code>ota_partition_buffer_area</code>, not the Flash exchange area)</td></tr><tr><td><code>OTA_APP_LOADER</code></td><td><code>0x1FFFF400</code></td><td><code>0xC00</code></td><td>Jump loader + stack (<code>ota_app_loader_area</code>)</td></tr></tbody></table></div>
+<h3 id="en-h-5">2.2 512 KB Single-Bank SLB Flash Layout</h3>
+<p>Key project defines (<code>CFG_FLASH=512</code>, <code>CFG_OTA_BANK_MODE=OTA_SINGLE_BANK</code>, <code>USE_FCT=0</code>, <code>ON_SLB_BOOTLOADER=1</code>; see <code>components/profiles/ota/ota_flash.h</code> and <code>slb.h</code>):</p>
+<div class="table-wrap"><table><thead><tr><th>Address Range</th><th>Size</th><th>Region</th><th>Description</th></tr></thead><tbody><tr><td><code>0x11002000</code>–<code>0x11002FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_1st_BOOTINFO_ADDR</code></td><td>1st boot info / bootloader boot metadata</td></tr><tr><td><code>0x11003000</code>–<code>0x11003FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_2nd_BOOTINFO_ADDR</code></td><td>Application partition table (<code>0x11003FF0</code> = <code>OTAF_2nd_BOOT_FAST_BOOT</code> magic)</td></tr><tr><td><code>0x11011000</code>–<code>0x1101FFFF</code></td><td><code>60 KB</code> (<code>OTAF_APP_BANK_SIZE</code>)</td><td><code>OTAF_APP_BANK_0_ADDR</code></td><td>Stored SRAM application partitions (loaded by <code>ota_flash_load_app()</code>)</td></tr><tr><td><code>0x11020000</code>–...</td><td><code>128 KB</code> (Keil) / <code>180 KB</code> (GCC)</td><td>Application XIP</td><td>Application XIP code (<code>ER_ROM_XIP</code> in <code>slb_ota</code> / <code>multiconn</code>)</td></tr><tr><td><code>0x11055000</code>–<code>0x1107FFFF</code></td><td><code>172 KB</code> (<code>0x2B000</code>)</td><td><code>SLB_EXCH_AREA_BASE</code></td><td>SLB OTA Flash exchange area (<code>&quot;OTAF&quot;</code> header + partition table + image data)</td></tr></tbody></table></div>
+<div class="callout callout-warn"><strong>These addresses must match the application's (<code>slb_ota</code> / <code>multiconn</code>) linker script.</strong> When changing<br />partitions, the application start address or the chip capacity, modify <code>slboot</code> and the application as a pair<br />and re-verify the upgrade flow.</div>
 <hr />
-<h2 id="en-h-4">3. Directory Structure</h2>
+<h2 id="en-h-6">3. Directory Structure</h2>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>slboot/
 ├── Source/
 │   ├── main.c              # Entry: clock/interrupt/RF/HAL init → slboot_main()
-│   ├── slboot.c/.h         # Main boot flow: exchange-area check + jump to application
-│   ├── slboot_Main.c       # Bootloader OSAL entry
-│   ├── ota.c/.h            # OTA protocol and Flash read/write (vendor)
-│   ├── ota_Main.c          # OTA task initialisation
-│   ├── OSAL_ota.c          # OSAL task table (OTA)
-│   └── OSAL_slboot.c       # OSAL task table (bootloader)
+│   ├── slboot.c/.h         # Main boot flow: exchange-area check + ota_flash_load_app() + jump
+│   ├── slboot_Main.c       # Legacy vendor file (not built by Keil/GCC)
+│   ├── ota.c/.h            # Legacy vendor file (unused; ota.c is compiled by GCC only)
+│   ├── ota_Main.c          # Legacy vendor file (not built by Keil/GCC)
+│   ├── OSAL_ota.c          # Legacy vendor file (not built by Keil/GCC)
+│   └── OSAL_slboot.c       # Legacy vendor file (not built by Keil/GCC)
+├── RTE/Device/ARMCM0/      # CMSIS startup_ARMCM0.s / system_ARMCM0.c
 ├── bin/
-│   ├── ER_ROM_CODE         # Keil `fromelf --bin` segmented outputs (retained in-repo from upstream)
+│   ├── ER_ROM_CODE         # Keil fromelf --bin segmented outputs (retained in-repo from upstream)
 │   ├── JUMP_TABLE
 │   ├── OTA_APP_LOADER
 │   └── OTA_SECTOR
 ├── gcc/                    # GCC build: Makefile, slb_components.cflags/.mk,
-│                           # phy6222_slb_start.s, phy6222_slb_cstart.c
-├── slboot.uvprojx          # Keil project
-├── scatter_load.sct        # Keil memory layout
+│                           # phy6222_slb_start.s, phy6222_slb_cstart.c, output/slboot.ihex
+├── slboot.uvprojx          # Keil project (builds Source/main.c + Source/slboot.c)
+├── scatter_load.sct        # Keil SRAM memory layout
 ├── slb.ld / slb_xip.ld     # GCC linker scripts
 ├── ram.ini                 # Debug initialisation script
 └── ooo_bin.py              # Hex parsing / packing helper</code></pre></div>
 <div class="callout callout-info">The four files under <code>bin/</code> are <strong>segmented <code>fromelf --bin</code> outputs</strong> retained in the repository<br />(matching upstream) for direct flashing / image merging; they are overwritten whenever <code>slboot</code> is rebuilt<br />in Keil. <span class="hl-danger">Do not delete them and do not add <code>bin/</code> to <code>.gitignore</code>.</span></div>
 <hr />
-<h2 id="en-h-5">4. Building</h2>
-<h3 id="en-h-6">Keil MDK5</h3>
-<p>Open <code>slboot.uvprojx</code> and build; outputs:</p>
+<h2 id="en-h-7">4. Building</h2>
+<h3 id="en-h-8">Keil MDK5</h3>
+<p>Open <code>slboot.uvprojx</code> and build (recommended); outputs:</p>
 <ul><li><code>Objects/slboot.axf</code> and <code>Listings/</code> (ignored by <code>.gitignore</code>)</li><li><code>bin/slboot.hex</code> (<code>fromelf --i32combined</code>, ignored by <code>*.hex</code>)</li><li><code>bin/ER_ROM_CODE</code>, <code>bin/JUMP_TABLE</code>, <code>bin/OTA_APP_LOADER</code>, <code>bin/OTA_SECTOR</code> (<code>fromelf --bin</code>)</li></ul>
-<h3 id="en-h-7">GCC</h3>
+<h3 id="en-h-9">GCC</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd gcc
 make -j</code></pre></div>
-<p>Outputs <code>gcc/output/slboot.elf</code>, <code>slboot.bin</code>, <code>slboot.ihex</code>.</p>
+<p>Outputs <code>gcc/output/slboot.elf</code>, <code>slboot.bin</code>, <code>slboot.ihex</code>, <code>slboot.asm</code>, and <code>gcc/build.map</code>.</p>
+<div class="callout callout-warn"><strong>GCC build caveats</strong> (<code>gcc/Makefile</code> &amp; <code>gcc/slb_components.cflags</code>):
+  <ul>
+    <li><code>Makefile</code> currently selects <code>slb_xip.ld</code> (which omits <code>.slbuffer</code> / <code>.slbloader</code> sections defined in <code>slb.ld</code>), and uses <code>-I$(PROJ_ROOT)/source</code> (lowercase, which fails on case-sensitive filesystems where the directory is <code>Source/</code>);</li>
+    <li><code>slb_components.cflags</code> sets <code>DEBUG_INFO=1</code> without <code>CFG_QFN32</code>, whereas Keil defines <code>DEBUG_INFO=0</code> and <code>CFG_QFN32</code>.</li>
+  </ul>
+  Prefer the Keil project unless maintaining the GCC build scripts.
+</div>
 <hr />
-<h2 id="en-h-8">5. Flashing Order</h2>
-<ol><li>Flash <strong>slboot</strong> first with the PHY62xx download tool (using the partitions in <code>scatter_load.sct</code>);</li><li>Then flash the application (e.g. <code>slb_ota</code> or <code>multiconn</code>);</li><li>Afterwards, OTA upgrades on the application side are applied automatically by slboot from the exchange area after a reset — no programmer connection is needed again.</li></ol>
+<h2 id="en-h-10">5. Flashing Order</h2>
+<ol><li>Flash <strong>slboot</strong> first with the PHY62xx download tool (using <code>bin/slboot.hex</code> / the SLB Flash boot partitions; note <code>scatter_load.sct</code> only maps SRAM execution regions);</li><li>Then flash the application (e.g. <a href="../slb_ota/README.html"><code>../slb_ota</code></a> or <a href="../multiconn/README.html"><code>../multiconn</code></a>);</li><li>Afterwards, OTA upgrades on the application side are applied automatically by <code>slboot</code> from the exchange area (<code>0x11055000</code>) after a reset — no programmer connection is needed again.</li></ol>
 <hr />
-<h2 id="en-h-9">6. Notes</h2>
-<ul><li>This directory is the <strong>bootloader</strong> and contains no user application logic; the business OTA channel is on the application side (see <code>../slb_ota</code> or <code>../multiconn</code>).</li><li><code>run_application()</code> jumps via <code>#define __APP_RUN_ADDR__ (0x1FFF1838)</code> in <code>Source/slboot.c</code> (or <code>ota_slb_xip_addr</code> for XIP apps); keep it consistent with the application's <code>ER_IROM1</code> start address (<code>scatter_load.sct</code>).</li><li><code>ooo_bin.py</code> depends on Python's <code>intelhex</code> package: <code>pip install intelhex</code>.</li></ul>
+<h2 id="en-h-11">6. Notes</h2>
+<ul><li>This directory is the <strong>bootloader</strong> and contains no user application logic; the business OTA channel is on the application side (see <a href="../slb_ota/README.html"><code>../slb_ota</code></a> or <a href="../multiconn/README.html"><code>../multiconn</code></a>).</li><li><code>run_application()</code> jumps via <code>#define __APP_RUN_ADDR__ (0x1FFF1838)</code> in <code>Source/slboot.c</code> (hardcoded in Keil <code>jump2app()</code>; GCC passes <code>ota_slb_xip_addr</code> when non-zero); keep it consistent with the application's <code>ER_IROM1</code> start address (<code>scatter_load.sct</code>).</li><li><code>ooo_bin.py</code> depends on Python's <code>intelhex</code> package: <code>pip install intelhex</code>.</li></ul>
         </div>
       </article>
     </main>

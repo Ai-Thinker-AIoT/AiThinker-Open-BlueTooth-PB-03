@@ -18,9 +18,9 @@
 |------|------|------|----------|------|
 | **multiconn** | 应用 | 单芯片 BLE **主从一体**（可同时 1 从机 + 1 主机）。内置 AT 命令框架、BLE-UART 透传服务、透明传输模式（`AT+RAW`）、UART Xmodem 固件升级与调试探针。 | Keil MDK5 | [README](multiconn/README.zh-CN.md) |
 | **low_power_adv** | 应用 | 基于 `simpleBlePeripheral` 的**低功耗广播**示例。广播/连接间隙自动睡眠，通过 BLE 写 SimpleProfile CHAR5 的 `07 00/07 01` 软件开关 `MOD_USR1`；含 AI-Thinker DevInfo 与 PhyPlus OTA 服务。 | Keil MDK5 | [README](low_power_adv/README.zh-CN.md) |
-| **periph_uart_tput** | 应用 | 基于 `simpleBlePeripheral` 的**单从机双向 BLE-UART 透传 / 吞吐测试**示例。AT 命令框架、UART TX DMA、AI-Thinker BLE UART 服务（`55535343-…`）、连接后自动 DLE 251 + LE 2M、每事件 5 包。不含 OTA/FS。 | Keil MDK5 | [README](periph_uart_tput/README.md) |
-| **periph_spi_bridge** | 应用 | 由 `periph_uart_tput` 派生的 **BLE ↔ SPI 从机透传骨架**：SPI0 从机 + DMA CH1/CH2、固定 248 字节帧、READY/DATA/BUSY 握手，去掉 1 Mbaud UART 的数据瓶颈。 | Keil MDK5 | [README](periph_spi_bridge/README.md) |
-| **spi_master_test** | 测试工具 | 给 `periph_spi_bridge` 用的 SPI0 **主机**测试固件：按 248 字节帧 clock、发送并打印测试数据，日志走 UART0。烧到第二块 PB-03 即可验证 SPI 从机例程。 | Keil MDK5 | [README](spi_master_test/README.md) |
+| **periph_uart_tput** | 应用 | 基于 `simpleBlePeripheral` 的**单从机双向 BLE-UART 透传 / 吞吐测试**示例。AT 命令框架、1 Mbaud UART TX DMA、AI-Thinker BLE UART 服务（`55535343-…`）、连接后自动 DLE 251 + LE 2M、5/5 包每事件；实测约 81 kB/s 零丢包。不含 OTA/FS。 | Keil MDK5 | [README](periph_uart_tput/README.zh-CN.md) |
+| **periph_spi_bridge** | 应用 | 由 `periph_uart_tput` 派生的 **BLE ↔ SPI 从机透传**：SPI0 从机 + DMA CH1/CH2、固定 248 字节帧、**P32 READY** 握手（无 DATA/BUSY）、4 KB TX/RX 环、DMA RX ISR 解析 + 应用任务 re-arm、明文 8/8、4 MHz 主机；实测下行约 100 kB/s。4 MHz MISO 存在约 8% 错帧率限制。 | Keil MDK5 | [README](periph_spi_bridge/README.zh-CN.md) |
+| **spi_master_test** | 测试工具 | 给 `periph_spi_bridge` 用的 SPI0 **主机**测试固件：**4 MHz**、**P32 READY 输入**、默认仅下行、248 字节帧，日志走 UART0。烧到第二块 PB-03 即可验证 SPI 从机例程。 | Keil MDK5 | [README](spi_master_test/README.zh-CN.md) |
 | **slb_ota** | 应用 | 基于 **SLB（Smart Low-power Bootloader）** 的 OTA 应用示例。通过 **PPSP** 服务（`0xFEB3`）接收固件，软复位后由 bootloader 完成搬移。 | Keil MDK5 + GCC | [README](slb_ota/README.zh-CN.md) |
 | **slboot** | Bootloader | SLB OTA **引导器**（源自原厂示例）：检查 Flash 交换区、搬移新镜像并跳转执行。上面两个应用的 OTA 流程都依赖它。 | Keil MDK5 + GCC | [README](slboot/README.zh-CN.md) |
 
@@ -35,6 +35,7 @@ slb_ota   ──PPSP 升级─────────┘
 - `low_power_adv` 是**独立应用**，不依赖 `slboot`，也不参与下面的 OTA 流程；
 - `periph_uart_tput` 同样是**独立应用**（不依赖 OTA/bootloader），是单从机双向 BLE-UART 透传的参考实现；
 - `periph_spi_bridge` 是同一桥接的 SPI 从机版本，独立运行，面向需要超过 1 Mbaud UART 上限的主机；
+- `spi_master_test` 是 `periph_spi_bridge` 的配套 SPI 主机测试固件，本身不是 BLE 应用；
 - `multiconn` 与 `slb_ota` 是**应用**，`slboot` 是它们启动所经过的**引导器**；
 - 两个应用都把新镜像写入 SLB 交换区并打上 `"OTAF"` 标记，然后软复位；`slboot` 在下次启动时完成搬移；
 - **首次烧录**都必须是 `slboot` + 应用（分区布局见各示例的 README）。
@@ -47,6 +48,7 @@ slb_ota   ──PPSP 升级─────────┘
 | 演示 BLE 广播的低功耗睡眠，以及软件开关低功耗 | `low_power_adv` |
 | 做单从机双向 BLE-UART 透传（AT + UART DMA） | `periph_uart_tput` |
 | 突破 1 Mbaud UART 上限，用 BLE ↔ SPI 从机透传 | `periph_spi_bridge` |
+| 用第二块 PB-03 作为 SPI 主机验证 SPI 从机 | `spi_master_test`（配合 `periph_spi_bridge`） |
 | 给一个从机应用增加 BLE OTA（PPSP）能力 | `slb_ota`（配合 `slboot`） |
 | 了解或修改 SLB 引导 / 升级逻辑 | `slboot` |
 

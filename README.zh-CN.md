@@ -34,6 +34,9 @@
 │   └── ai-thinker-demo/   # ★ AI-Thinker 自研示例
 │       ├── multiconn/     # BLE 主从一体多连接 + AT + 透传 + Xmodem 升级
 │       ├── low_power_adv/ # 低功耗广播 + MOD_USR1 软件开关
+│       ├── periph_uart_tput/  # BLE-UART 吞吐示例（1 Mbaud UART DMA）
+│       ├── periph_spi_bridge/ # BLE-SPI 从机透传（P32 READY、4 KB 环）
+│       ├── spi_master_test/   # periph_spi_bridge 的 SPI 主机测试固件
 │       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
 │       └── slboot/        # SLB OTA bootloader
 ├── scripts/               # 仓库维护脚本
@@ -55,6 +58,9 @@
 |------|------|------|------|
 | **multiconn** | `example/ai-thinker-demo/multiconn` | 单芯片 BLE 主从一体（可同时 1 从机 + 1 主机），内置 AT 命令框架、BLE-UART 透传、UART Xmodem 固件升级、调试探针 | [README](example/ai-thinker-demo/multiconn/README.zh-CN.md) |
 | **low_power_adv** | `example/ai-thinker-demo/low_power_adv` | 低功耗广播示例：广播/连接间隙睡眠，BLE 写 CHAR5 软件开关 `MOD_USR1`，含 AI-Thinker DevInfo 与 PhyPlus OTA 服务 | [README](example/ai-thinker-demo/low_power_adv/README.zh-CN.md) |
+| **periph_uart_tput** | `example/ai-thinker-demo/periph_uart_tput` | 单从机双向 BLE-UART 吞吐示例：1 Mbaud UART TX DMA、BLE UART 服务、AT 命令、5/5、实测约 81 kB/s 零丢包；无 OTA/FS | [README](example/ai-thinker-demo/periph_uart_tput/README.zh-CN.md) |
+| **periph_spi_bridge** | `example/ai-thinker-demo/periph_spi_bridge` | BLE ↔ SPI 从机透传：248 字节帧、P32 READY、4 KB 环、DMA RX ISR 解析 + 应用 re-arm、明文 8/8、4 MHz 主机；实测下行约 100 kB/s；4 MHz MISO 约 8% 错帧限制 | [README](example/ai-thinker-demo/periph_spi_bridge/README.zh-CN.md) |
+| **spi_master_test** | `example/ai-thinker-demo/spi_master_test` | `periph_spi_bridge` 的 SPI0 主机测试固件：4 MHz、P32 READY 输入、默认仅下行、第二块 PB-03 | [README](example/ai-thinker-demo/spi_master_test/README.zh-CN.md) |
 | **slb_ota** | `example/ai-thinker-demo/slb_ota` | 基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 PPSP 服务接收固件 | [README](example/ai-thinker-demo/slb_ota/README.zh-CN.md) |
 | **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader，检查交换区并搬移/跳转新固件 | [README](example/ai-thinker-demo/slboot/README.zh-CN.md) |
 
@@ -77,6 +83,9 @@
    |------|----------|
    | multiconn | `example/ai-thinker-demo/multiconn/multiconn.uvprojx` |
    | low_power_adv | `example/ai-thinker-demo/low_power_adv/low_power_adv.uvprojx` |
+   | periph_uart_tput | `example/ai-thinker-demo/periph_uart_tput/periph_uart_tput.uvprojx` |
+   | periph_spi_bridge | `example/ai-thinker-demo/periph_spi_bridge/periph_spi_bridge.uvprojx` |
+   | spi_master_test | `example/ai-thinker-demo/spi_master_test/spi_master_test.uvprojx` |
    | slb_ota | `example/ai-thinker-demo/slb_ota/slb_ota.uvprojx` |
    | slboot | `example/ai-thinker-demo/slboot/slboot.uvprojx` |
 
@@ -94,7 +103,7 @@
 | slb_ota | `cd example/ai-thinker-demo/slb_ota/gcc && make -j` |
 | slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
 
-需要 `arm-none-eabi-gcc` 工具链。`multiconn` 与 `low_power_adv` 目前仅提供 Keil 工程。
+需要 `arm-none-eabi-gcc` 工具链。`multiconn`、`low_power_adv`、`periph_uart_tput`、`periph_spi_bridge`、`spi_master_test` 目前仅提供 Keil 工程。
 `slb_ota` 的 GCC 与 Keil 编译宏差异见 [slb_ota/README.zh-CN.md](example/ai-thinker-demo/slb_ota/README.zh-CN.md#五编译)。
 
 ---

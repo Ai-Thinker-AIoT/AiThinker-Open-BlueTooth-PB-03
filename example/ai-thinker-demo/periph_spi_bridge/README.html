@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>periph_spi_bridge（SPI 从机透传） | periph_spi_bridge (SPI Slave Bridge)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
+<a class="nav-item" href="../periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
+<a class="nav-item active" href="../periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
+<a class="nav-item" href="../spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
+<a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+<div class="hero">
+  <div class="hero-kicker">SPI0 从机 · P32 READY · 4 KB 环 · 8/8 明文</div>
+  <h1 id="zh-h-1">periph_spi_bridge —— BLE ↔ SPI 从机透传</h1>
+  <p class="hero-sub">由 <code>periph_uart_tput</code> 派生：SPI0 从机固定 248 字节帧，P32 READY 握手，DMA RX ISR 解析 + 应用任务 re-arm，4 KB 双向环；配套 4 MHz <code>spi_master_test</code>。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">角色</span><span class="meta-v">SPI0 从机</span></div>
+    <div class="meta-item"><span class="meta-k">帧</span><span class="meta-v">248 B（244 payload）</span></div>
+    <div class="meta-item"><span class="meta-k">READY</span><span class="meta-v">P32</span></div>
+    <div class="meta-item"><span class="meta-k">环</span><span class="meta-v">4 KB + 4 KB</span></div>
+    <div class="meta-item"><span class="meta-k">BLE</span><span class="meta-v">明文 8/8</span></div>
+    <div class="meta-item"><span class="meta-k">主机</span><span class="meta-v">4 MHz</span></div>
+    <div class="meta-item"><span class="meta-k">实测下行</span><span class="meta-v">约 100 kB/s</span></div>
+  </div>
+</div>
+<h2 id="zh-h-2">一、特性</h2>
+<ul>
+  <li>SPI0 从机、DMA CH1（TX）/ CH2（RX）、固定 248 字节帧；</li>
+  <li><strong>P32 READY</strong>：装帧完成拉高，主机只在 READY=1 时 clock，避免重装窗口错帧；</li>
+  <li>DMA RX ISR 完成解析 / <code>rx_push</code> / <code>tx_peek</code>，应用任务 <code>spi_slave_rearm()</code> 重新装帧；</li>
+  <li>4 KB TX/RX 环，适配 8 包/事件；</li>
+  <li>明文 GATT（不配对/不加密），8/8 包每事件；</li>
+  <li>下行 profile 使用 <code>LL_HW_FIFO_TX_1K_RX_3K</code>；</li>
+  <li><code>AT+SPI</code> / <code>AT+TPUT</code> 统计，<code>AT+TPUT</code> 上电自动 1 Hz。</li>
+</ul>
+<h2 id="zh-h-3">二、硬件与接线</h2>
+<div class="table-wrap"><table><thead><tr><th>从机 PB-03</th><th>方向</th><th>主机 PB-03（spi_master_test）</th></tr></thead><tbody>
+<tr><td>P23 SCK</td><td>←</td><td>P23 SCK</td></tr>
+<tr><td>P24 SSN</td><td>←</td><td>P24 SSN</td></tr>
+<tr><td>P31 MOSI</td><td>←</td><td>P31 MOSI</td></tr>
+<tr><td>P20 MISO</td><td>→</td><td>P20 MISO</td></tr>
+<tr><td><strong>P32 READY</strong></td><td>→</td><td><strong>P32 READY</strong></td></tr>
+<tr><td>P9/P10（AT UART）</td><td>—</td><td>P9/P10（LOG，115200）</td></tr>
+<tr><td>GND</td><td>—</td><td>GND</td></tr>
+</tbody></table></div>
+<div class="callout callout-warn"><strong>P15/P16/P17 是晶振区</strong>，不能走信号。READY 使用 P32；从机 LOG 已关闭（<code>DEBUG_INFO=0</code>）。</div>
+<h2 id="zh-h-4">三、帧格式与 READY</h2>
+<div class="table-wrap"><table><thead><tr><th>偏移</th><th>内容</th></tr></thead><tbody>
+<tr><td>0</td><td>magic <code>0xA5</code></td></tr>
+<tr><td>1</td><td>flags：bit0 RX_BUSY、bit1 TX_DATA、bit2 HOST_VALID、bit3 BLE_UP</td></tr>
+<tr><td>2</td><td>sequence（每帧递增）</td></tr>
+<tr><td>3</td><td>payload length 0..244</td></tr>
+<tr><td>4..247</td><td>payload（244 B，零填充）</td></tr>
+</tbody></table></div>
+<p>READY 高表示从机已把下一帧 TX/RX DMA 装好；主机每次检测到 READY=1 再拉低 SSN，时钟精确 248 字节。READY 低期间主机等待。</p>
+<h2 id="zh-h-5">四、AT 命令</h2>
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>AT+SPI</code></td><td>查询 <code>EN/SRX/STX/FRM/ERR/UL/ULDROP/RETRY/TXDROP/RXDROP/TXQ/RXQ/CONN/ARM</code></td></tr>
+<tr><td><code>AT+SPI=R</code></td><td>清零统计</td></tr>
+<tr><td><code>AT+SPI=EN=0|1</code></td><td>关闭 / 打开桥</td></tr>
+<tr><td><code>AT+TPUT</code></td><td>单次吞吐/丢包报告</td></tr>
+<tr><td><code>AT+TPUT=1|0|&lt;sec&gt;</code></td><td>1 Hz / 停止 / 每 sec 秒；上电自动 1 Hz</td></tr>
+<tr><td><code>AT+PHY=1|2</code>、<code>AT+DLEN=&lt;27..251&gt;</code>、<code>AT+CONNINT=&lt;units&gt;</code></td><td>PHY / DLE / 连接间隔</td></tr>
+</tbody></table></div>
+<p><code>AT+TPUT</code> 关键字段：<code>SRX/STX</code> 吞吐，<code>UL</code> 已通知，<code>LDROP/RXDROP/TXDROP</code> 丢包，<code>FRM/ERR</code> SPI 帧/错帧，<code>LOSSD/LOSSU</code> 丢包率，<code>C/A</code> 连接/装帧，<code>N</code> CCCD，<code>M</code> MTU。</p>
+<h2 id="zh-h-6">五、实测与限制</h2>
+<div class="table-wrap"><table><thead><tr><th>指标</th><th>实测</th></tr></thead><tbody>
+<tr><td>主机 <code>frm</code></td><td>约 505 帧/s（4 MHz、READY 门控）</td></tr>
+<tr><td>从机 <code>FRM</code></td><td>约 442~496 帧/s</td></tr>
+<tr><td>从机 <code>STX</code></td><td>约 97~109 kB/s</td></tr>
+<tr><td>主机 <code>rx</code></td><td>约 100~106 kB/s</td></tr>
+<tr><td><code>TXDROP</code></td><td>大部分 0，手机突发时偶发 0.5~4.5%</td></tr>
+<tr><td>主机 <code>err</code></td><td>约 8%（MISO，4 MHz 线材）</td></tr>
+</tbody></table></div>
+<ul>
+  <li>4 MHz MISO 约 8% 错帧，优先改善线材/共地/串阻；否则回退 2 MHz；</li>
+  <li>8/8 尚未完全吃满（约 505 帧/s vs 8 包/事件需要约 1065 帧/s），瓶颈在应用任务 re-arm；</li>
+  <li>手机写入突发时 4 KB 环会满，偶发 <code>TXDROP</code>；</li>
+  <li>明文 GATT，仅适合受控环境；未来若启用加密，8/8 的 0x3D 需重测，5/5 回退；</li>
+  <li><code>LL_HW_FIFO_TX_1K_RX_3K</code> 仅适用于单向下行；双向回 <code>TX_2K_RX_2K</code> + 7/7。</li>
+</ul>
+<h2 id="zh-h-7">六、资源与构建</h2>
+<div class="table-wrap"><table><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
+<tr><td>Code / RO-data</td><td>62,414 / 2,378 B</td></tr>
+<tr><td>Total RO</td><td>64,792 B（63.27 KB）</td></tr>
+<tr><td>Total RW（RW+ZI）</td><td>28,672 B（28.00 KB）</td></tr>
+<tr><td>Flash 镜像</td><td>65,352 B（63.82 KB）</td></tr>
+<tr><td>SRAM <code>ER_IROM1</code></td><td>46,056 B，剩余约 13.0 KB</td></tr>
+</tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
+periph_spi_bridge.uvprojx  →  0 Error / 0 Warning
+spi_master_test.uvprojx    →  0 Error / 0 Warning</code></pre></div>
+<h2 id="zh-h-8">七、完整文档</h2>
+<p>帧格式、主机时序、READY 细节、AT 命令、统计公式和已知限制见 <a href="README.zh-CN.md">README.zh-CN.md</a>；主机测试固件见 <a href="../spi_master_test/README.html">spi_master_test</a>。</p>
+
+        </div>
+        <div data-lang="en" id="doc-en">
+<div class="hero">
+  <div class="hero-kicker">SPI0 slave · P32 READY · 4 KB rings · plaintext 8/8</div>
+  <h1 id="en-h-1">periph_spi_bridge — BLE ↔ SPI-slave bridge</h1>
+  <p class="hero-sub">SPI0 slave with fixed 248-byte frames, a P32 READY handshake, DMA RX ISR parse plus application-task re-arm, and 4 KB bidirectional rings; use it with the 4 MHz <code>spi_master_test</code> master.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Role</span><span class="meta-v">SPI0 slave</span></div>
+    <div class="meta-item"><span class="meta-k">Frame</span><span class="meta-v">248 B (244 payload)</span></div>
+    <div class="meta-item"><span class="meta-k">READY</span><span class="meta-v">P32</span></div>
+    <div class="meta-item"><span class="meta-k">Rings</span><span class="meta-v">4 KB + 4 KB</span></div>
+    <div class="meta-item"><span class="meta-k">BLE</span><span class="meta-v">Plaintext 8/8</span></div>
+    <div class="meta-item"><span class="meta-k">Master</span><span class="meta-v">4 MHz</span></div>
+    <div class="meta-item"><span class="meta-k">Measured downlink</span><span class="meta-v">~100 kB/s</span></div>
+  </div>
+</div>
+<h2 id="en-h-2">Features</h2>
+<ul>
+  <li>SPI0 slave, DMA CH1/CH2, fixed 248-byte frames;</li>
+  <li><strong>P32 READY</strong>: the master clocks only when the next frame is armed;</li>
+  <li>DMA RX ISR parses/pushes/peeks; the application task re-arms the DMA;</li>
+  <li>4 KB TX/RX rings for 8 packets per event;</li>
+  <li>Plaintext GATT, 8/8 packets per event; downlink profile uses <code>LL_HW_FIFO_TX_1K_RX_3K</code>;</li>
+  <li><code>AT+SPI</code> / <code>AT+TPUT</code> statistics; TPUT auto-starts at 1 Hz.</li>
+</ul>
+<h2 id="en-h-3">Known limitations</h2>
+<ul>
+  <li>4 MHz MISO shows ~8% frame errors with dupont wiring; improve wiring or fall back to 2 MHz;</li>
+  <li>8/8 is not fully saturated (~505 frames/s; the application-task re-arm is the limit);</li>
+  <li>Phone write bursts can fill the 4 KB ring and cause occasional <code>TXDROP</code>;</li>
+  <li>Plaintext GATT only; if encryption is enabled later, re-test 8/8 for 0x3D and fall back to 5/5.</li>
+</ul>
+<h2 id="en-h-4">Full documentation</h2>
+<p>The detailed README (wiring, frame format, READY timing, AT commands, measured results, limitations) is available in English: <a href="README.md">README.md</a>; Chinese: <a href="README.zh-CN.md">README.zh-CN.md</a>. The SPI master test firmware is <a href="../spi_master_test/README.html">spi_master_test</a>.</p>
+
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

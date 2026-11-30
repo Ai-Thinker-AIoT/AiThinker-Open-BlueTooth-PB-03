@@ -34,6 +34,9 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 │   └── ai-thinker-demo/   # ★ AI-Thinker examples
 │       ├── multiconn/     # BLE dual role (peripheral + central) + AT + transparent UART + Xmodem OTA
 │       ├── low_power_adv/ # Low-power advertising + MOD_USR1 software switch
+│       ├── periph_uart_tput/  # BLE-UART throughput demo (1 Mbaud UART DMA)
+│       ├── periph_spi_bridge/ # BLE-SPI slave bridge (P32 READY, 4 KB rings)
+│       ├── spi_master_test/   # SPI master test firmware for periph_spi_bridge
 │       ├── slb_ota/       # SLB OTA application example (works with slboot)
 │       └── slboot/        # SLB OTA bootloader
 ├── scripts/               # Repository maintenance scripts
@@ -55,6 +58,9 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 |---------|------|-------------|------|
 | **multiconn** | `example/ai-thinker-demo/multiconn` | Single-chip BLE dual role (1 peripheral + 1 central at the same time); built-in AT command framework, BLE-UART transparent service, UART Xmodem firmware upgrade, debug probe | [README](example/ai-thinker-demo/multiconn/README.md) |
 | **low_power_adv** | `example/ai-thinker-demo/low_power_adv` | Low-power advertising demo: sleeps between advertising/connection events; the `MOD_USR1` switch is controlled over BLE via CHAR5; includes AI-Thinker DevInfo and PhyPlus OTA services | [README](example/ai-thinker-demo/low_power_adv/README.md) |
+| **periph_uart_tput** | `example/ai-thinker-demo/periph_uart_tput` | Single-role bidirectional BLE-UART throughput demo: 1 Mbaud UART TX DMA, BLE UART service, AT commands, 5/5, measured ~81 kB/s zero-loss; no OTA/FS | [README](example/ai-thinker-demo/periph_uart_tput/README.md) |
+| **periph_spi_bridge** | `example/ai-thinker-demo/periph_spi_bridge` | BLE ↔ SPI-slave bridge: 248-byte frames, P32 READY, 4 KB rings, DMA RX ISR parse + app re-arm, plaintext 8/8, 4 MHz master; measured ~100 kB/s downlink; 4 MHz MISO ~8% limitation | [README](example/ai-thinker-demo/periph_spi_bridge/README.md) |
+| **spi_master_test** | `example/ai-thinker-demo/spi_master_test` | SPI0 master test firmware for `periph_spi_bridge`: 4 MHz, P32 READY input, downlink-only default, second PB-03 | [README](example/ai-thinker-demo/spi_master_test/README.md) |
 | **slb_ota** | `example/ai-thinker-demo/slb_ota` | OTA application example based on SLB (Smart Low-power Bootloader); receives firmware over the PPSP service | [README](example/ai-thinker-demo/slb_ota/README.md) |
 | **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader; checks the exchange area and moves/jumps to the new firmware | [README](example/ai-thinker-demo/slboot/README.md) |
 
@@ -77,6 +83,9 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
    |---------|--------------|
    | multiconn | `example/ai-thinker-demo/multiconn/multiconn.uvprojx` |
    | low_power_adv | `example/ai-thinker-demo/low_power_adv/low_power_adv.uvprojx` |
+   | periph_uart_tput | `example/ai-thinker-demo/periph_uart_tput/periph_uart_tput.uvprojx` |
+   | periph_spi_bridge | `example/ai-thinker-demo/periph_spi_bridge/periph_spi_bridge.uvprojx` |
+   | spi_master_test | `example/ai-thinker-demo/spi_master_test/spi_master_test.uvprojx` |
    | slb_ota | `example/ai-thinker-demo/slb_ota/slb_ota.uvprojx` |
    | slboot | `example/ai-thinker-demo/slboot/slboot.uvprojx` |
 
@@ -94,7 +103,7 @@ AI-Thinker examples that provide a `gcc/Makefile`:
 | slb_ota | `cd example/ai-thinker-demo/slb_ota/gcc && make -j` |
 | slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` |
 
-Requires the `arm-none-eabi-gcc` toolchain. `multiconn` and `low_power_adv` currently only provide a Keil project.
+Requires the `arm-none-eabi-gcc` toolchain. `multiconn`, `low_power_adv`, `periph_uart_tput`, `periph_spi_bridge` and `spi_master_test` currently only provide Keil projects.
 For differences between the GCC and Keil configurations of `slb_ota`, see [slb_ota/README.md](example/ai-thinker-demo/slb_ota/README.md#5-building).
 
 ---
