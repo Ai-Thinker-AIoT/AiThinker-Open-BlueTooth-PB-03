@@ -44,7 +44,8 @@
 #include "clock.h"          /* hal_system_soft_reset, WaitMs (AT+RST) */
 #include "user_uart_dma.h"  /* TX DMA engine for transparent mode */
 #include "hci.h"            /* HCI_LE_SetPhyMode / HCI_LE_SetDataLengthCmd */
-#include "ll.h"             /* LE_1M_PHY / LE_2M_PHY */
+#include "ll.h"             /* LE_1M_PHY / LE_2M_PHY / LE_CODED_PHY */
+#include "user_ble_phy.h"   /* Coded PHY enable flag + phyOptions */
 #include "peripheral.h"     /* GAPRole_Get/SetParameter */
 
 /*==========================================================================
@@ -866,19 +867,79 @@ static bool at_get_conn(uint16_t* conn)
 }
 
 /**
- * AT+PHY=1|2 — Request LE 1M / LE 2M PHY on the active link.
- *     The peer's decision arrives later; the controller keeps 1M if the
- *     central rejects the request.
+ * AT+PHY         — Report the PHY actually in use on the active link.
+ * AT+PHY=1|2|4|5 — Request a PHY:
+ *     1 = LE 1M, 2 = LE 2M,
+ *     4 = LE Coded S=8 (125 kbps), 5 = LE Coded S=2 (500 kbps).
+ *     The peer's decision arrives later; the controller keeps the current
+ *     PHY if the central rejects the request.  Coded PHY additionally
+ *     requires USER_BLE_PHY_ENABLE_CODED in user_ble_phy.h.
+ *
+ *     The query reads the controller's connection state, so it shows the
+ *     real PHY rather than the last request.  FMT is the controller RF packet
+ *     format: 1=1M, 2=2M, 3=500K, 4=125K (PKT_FMT_* in rf_phy_driver.h).
  */
 static int cmd_phy_handler(uint8_t argc, uint8_t* argv[])
 {
     uint16_t conn;
     uint8_t  phy;
+    uint16_t options = 0x0000;
 
     if (argc < 1 || argv[0] == NULL || argv[0][0] == '\0')
     {
-        user_at_response("+PHY:usage AT+PHY=1|2");
-        return 1;
+        uint8_t  tx, rx, fmt;
+        char     buf[48];
+        uint16_t pos = 0;
+
+        if (!user_ble_phy_get_current(&tx, &rx, &fmt))
+        {
+            user_at_response("+PHY:CUR:none");
+            return 0;       /* a query with no link is not a command error */
+        }
+
+        memcpy(&buf[pos], "+PHY:CUR:", sizeof("+PHY:CUR:") - 1);
+        pos += sizeof("+PHY:CUR:") - 1;
+
+        if (tx != rx)
+        {
+            memcpy(&buf[pos], "MIXED", 5);
+            pos += 5;
+        }
+        else if (tx == LE_2M_PHY)
+        {
+            memcpy(&buf[pos], "2M", 2);
+            pos += 2;
+        }
+        else if (tx == LE_1M_PHY)
+        {
+            memcpy(&buf[pos], "1M", 2);
+            pos += 2;
+        }
+        else if (tx == LE_CODED_PHY)
+        {
+            memcpy(&buf[pos], "CODED", 5);
+            pos += 5;
+        }
+        else
+        {
+            buf[pos++] = '?';
+        }
+
+        memcpy(&buf[pos], ",TX=", sizeof(",TX=") - 1);
+        pos += sizeof(",TX=") - 1;
+        pos += u32_to_dec(&buf[pos], tx);
+
+        memcpy(&buf[pos], ",RX=", sizeof(",RX=") - 1);
+        pos += sizeof(",RX=") - 1;
+        pos += u32_to_dec(&buf[pos], rx);
+
+        memcpy(&buf[pos], ",FMT=", sizeof(",FMT=") - 1);
+        pos += sizeof(",FMT=") - 1;
+        pos += u32_to_dec(&buf[pos], fmt);
+
+        buf[pos] = '\0';
+        user_at_response(buf);
+        return 0;
     }
 
     if (!at_get_conn(&conn))
@@ -895,30 +956,58 @@ static int cmd_phy_handler(uint8_t argc, uint8_t* argv[])
     {
         phy = LE_1M_PHY;
     }
+#if (USER_BLE_PHY_ENABLE_CODED)
+    else if (argv[0][0] == '4')
+    {
+        phy     = LE_CODED_PHY;
+        options = USER_BLE_PHY_CODED_S8_OPTION;     /* 125 kbps */
+    }
+    else if (argv[0][0] == '5')
+    {
+        phy     = LE_CODED_PHY;
+        options = USER_BLE_PHY_CODED_S2_OPTION;     /* 500 kbps */
+    }
+#endif
     else
     {
-        user_at_response("+PHY:ERR:use 1 or 2");
+        user_at_response("+PHY:ERR:use 1|2|4|5");
         return 1;
     }
 
-    if (HCI_LE_SetPhyMode(conn, 0x00, phy, phy, 0x0000) != SUCCESS)
+    if (HCI_LE_SetPhyMode(conn, 0x00, phy, phy, options) != SUCCESS)
     {
         user_at_response("+PHY:ERR:busy");
         return 1;
     }
 
-    user_at_response(phy == LE_2M_PHY ? "+PHY:2M" : "+PHY:1M");
+    if (phy == LE_2M_PHY)
+        user_at_response("+PHY:2M");
+    else if (phy == LE_1M_PHY)
+        user_at_response("+PHY:1M");
+    else if (options == USER_BLE_PHY_CODED_S8_OPTION)
+        user_at_response("+PHY:CODED-S8");
+    else
+        user_at_response("+PHY:CODED-S2");
+
     return 0;
 }
 
 /**
  * AT+DLEN=<27..251> — Request data length (DLE) on the active link.
+ *     MaxTxTime is derived from the PHY actually in use (user_ble_phy_tx_time):
+ *     1M   -> 2120 us for 251,
+ *     2M   -> 1060 us, Coded S=2 -> 4240 us, Coded S=8 -> 16960 us.
+ *     Send it again after switching to Coded PHY so the larger time budget
+ *     is renegotiated; the controller may reject a time above its supported
+ *     maximum (2120 us in this SDK), which shows up as +DLEN:ERR:busy.
  */
 static int cmd_dlen_handler(uint8_t argc, uint8_t* argv[])
 {
     uint16_t conn;
     uint16_t len;
     uint16_t tx_time;
+    char     buf[64];
+    uint16_t pos = 0;
 
     if (argc < 1 || argv[0] == NULL)
     {
@@ -943,7 +1032,9 @@ static int cmd_dlen_handler(uint8_t argc, uint8_t* argv[])
         len = 251;
     }
 
-    tx_time = (uint16_t)((len + 14u) << 3);
+    /* PHY-aware MaxTxTime: using the 1M value on a Coded link would cap the
+       payload, and using a Coded value on 2M wastes the time budget. */
+    tx_time = user_ble_phy_tx_time(len);
 
     if (HCI_LE_SetDataLengthCmd(conn, len, tx_time) != SUCCESS)
     {
@@ -951,7 +1042,19 @@ static int cmd_dlen_handler(uint8_t argc, uint8_t* argv[])
         return 1;
     }
 
-    user_at_response("+DLEN:REQ");
+    {
+        memcpy(&buf[pos], "+DLEN:REQ,LEN=", sizeof("+DLEN:REQ,LEN=") - 1);
+        pos += sizeof("+DLEN:REQ,LEN=") - 1;
+        pos += u32_to_dec(&buf[pos], len);
+
+        memcpy(&buf[pos], ",TIME=", sizeof(",TIME=") - 1);
+        pos += sizeof(",TIME=") - 1;
+        pos += u32_to_dec(&buf[pos], tx_time);
+
+        buf[pos] = '\0';
+        user_at_response(buf);
+    }
+
     return 0;
 }
 
@@ -1010,8 +1113,8 @@ const user_at_cmd_t g_user_at_cmd_table[] =
     { "+SET",        "AT+SET=<key>,<value> - set key-value",cmd_set_handler },
     { "+RAW",        "AT+RAW - enter bidirectional transparent mode (exit: +++/disconnect)", cmd_raw_handler },
     { "+STAT",       "AT+STAT - bridge byte counters (AT+STAT=0 resets)", cmd_stat_handler },
-    { "+PHY",        "AT+PHY=1|2 - request LE 1M/2M PHY", cmd_phy_handler },
-    { "+DLEN",       "AT+DLEN=<27..251> - request data length", cmd_dlen_handler },
+    { "+PHY",        "AT+PHY[=1|2|4|5] - query current PHY / request 1M/2M/Coded(125K/500K)", cmd_phy_handler },
+    { "+DLEN",       "AT+DLEN=<27..251> - request data length (MaxTxTime follows current PHY)", cmd_dlen_handler },
     { "+CONNINT",    "AT+CONNINT=<1.25ms units> - request connection interval", cmd_connint_handler },
     { "+RST",        "AT+RST - software reset",        cmd_reset_handler },
 

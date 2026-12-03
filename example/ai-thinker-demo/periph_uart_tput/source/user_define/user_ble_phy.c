@@ -22,6 +22,7 @@
 #include "hci.h"                /* HCI_LE_SetPhyMode / HCI_LE_SetDataLengthCmd */
 #include "ll.h"                 /* LE_2M_PHY (ll_def.h) */
 #include "ll_hw_drv.h"          /* ll_hw_set_tfifo_space / LL_HW_FIFO_* */
+#include "rf_phy_driver.h"      /* PKT_FMT_BLR125K / PKT_FMT_BLE1M */
 #include "app_event.h"          /* BLE connection events */
 #include "log.h"
 
@@ -35,6 +36,11 @@
  *==========================================================================*/
 extern void  llInitFeatureSet2MPHY(uint8 enable);
 extern void  llInitFeatureSetDLE(uint8 enable);
+extern void  llInitFeatureSetCodedPHY(uint8 enable);
+
+/* main.c: llConnState_t pConnContext[BLE_MAX_ALLOW_CONNECTION]; this demo is
+   single-link (BLE_MAX_ALLOW_CONNECTION = 1), so index 0 is the only slot. */
+extern llConnState_t pConnContext[];
 extern uint8 llPermit_ctrl_procedure(uint16 connId);
 
 /*==========================================================================
@@ -96,6 +102,8 @@ static void user_ble_phy_event_handler(app_evt_type_t type, const void* data)
 
 void user_ble_phy_init(uint8_t task_id)
 {
+    uint8_t phy_mask;
+
     m_task_id     = task_id;
     m_conn_handle = USER_BLE_PHY_INVALID_CONN;
     m_retry       = 0;
@@ -107,11 +115,20 @@ void user_ble_phy_init(uint8_t task_id)
        calls the peer never learns that we support DLE / 2M. */
     llInitFeatureSetDLE(TRUE);
     llInitFeatureSet2MPHY(TRUE);
+#if (USER_BLE_PHY_ENABLE_CODED)
+    /* Must be set before the first connection: the feature bits are exchanged
+       in the LL feature exchange, a peer will not accept a Coded PHY request
+       from us otherwise. */
+    llInitFeatureSetCodedPHY(TRUE);
+#endif
 
-    /* Host default preference: allow both 1M and 2M (peer-driven procedure). */
-    (void)HCI_LE_SetDefaultPhyMode(0x0000, 0x00,
-                                   LE_1M_PHY | LE_2M_PHY,
-                                   LE_1M_PHY | LE_2M_PHY);
+    /* Host default preference: peer-driven PHY procedures may select any of
+       the enabled PHYs; AT+PHY=1|2|4|5 still overrides it explicitly. */
+    phy_mask = LE_1M_PHY | LE_2M_PHY;
+#if (USER_BLE_PHY_ENABLE_CODED)
+    phy_mask |= LE_CODED_PHY;
+#endif
+    (void)HCI_LE_SetDefaultPhyMode(0x0000, 0x00, phy_mask, phy_mask);
 
     /*
      * 5-packets-per-event configuration.
@@ -128,6 +145,50 @@ void user_ble_phy_init(uint8_t task_id)
     ll_hw_set_tfifo_space(LL_HW_FIFO_TX_2K_RX_2K);
 
     app_event_register(user_ble_phy_event_handler);
+}
+
+uint8_t user_ble_phy_get_current(uint8_t* tx_phy, uint8_t* rx_phy,
+                                 uint8_t* pkt_fmt)
+{
+    const llConnState_t* ctx = &pConnContext[0];
+
+    /* active is set when the connection is established and cleared when the
+       link is torn down; allocConn alone can stay set after a disconnect. */
+    if (!ctx->active)
+        return FALSE;
+
+    if (tx_phy != NULL)
+        *tx_phy = ctx->llPhyModeCtrl.local.txPhy;
+    if (rx_phy != NULL)
+        *rx_phy = ctx->llPhyModeCtrl.local.rxPhy;
+    if (pkt_fmt != NULL)
+        *pkt_fmt = ctx->llRfPhyPktFmt;
+
+    return TRUE;
+}
+
+uint16_t user_ble_phy_tx_time(uint16_t octets)
+{
+    uint8_t tx_phy = LE_1M_PHY;
+    uint8_t rx_phy = LE_1M_PHY;
+    uint8_t fmt    = PKT_FMT_BLE1M;
+    uint8_t shift;
+
+    (void)user_ble_phy_get_current(&tx_phy, &rx_phy, &fmt);
+
+    /* MaxTxTime is in microseconds.  The +14 octets is the overhead margin
+       used by the SDK's 1M formula (251 + 14 -> 2120 us); the same figure
+       scaled by the bit period gives the 2M / Coded values.  For a Coded
+       link the RF packet format distinguishes S=2 (500K) from S=8 (125K);
+       if the controller did not set it, assume the shorter S=2 time. */
+    if (tx_phy == LE_2M_PHY)
+        shift = 2;
+    else if (tx_phy == LE_CODED_PHY)
+        shift = (fmt == PKT_FMT_BLR125K) ? 6 : 4;
+    else
+        shift = 3;
+
+    return (uint16_t)((octets + 14u) << shift);
 }
 
 uint16_t user_ble_phy_process_event(uint16_t events)
@@ -169,7 +230,7 @@ uint16_t user_ble_phy_process_event(uint16_t events)
 #if (USER_BLE_PHY_REQUEST_DLE)
     if (!m_dle_done)
     {
-        uint16_t tx_time = (uint16_t)((251u + 14u) << 3);
+        uint16_t tx_time = user_ble_phy_tx_time(251);
 
         m_dle_done = 1;
 

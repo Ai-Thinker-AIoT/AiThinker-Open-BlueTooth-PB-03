@@ -87,8 +87,9 @@ Write CCCD `01 00` to Char2 on the phone to enable notifications before use.
 | `AT+RAW` | Enter **bidirectional** bridge mode (`+++` or disconnect to exit) |
 | `AT+STAT` | Statistics: `RX/UART/DROP/DCNT/DRX/RFULL/UL/ULDROP/RETRY/RINGDROP/ATDROP/CONN` |
 | `AT+STAT=0` | Clear statistics |
-| `AT+PHY=1\|2` | Request 1M / 2M PHY |
-| `AT+DLEN=<27..251>` | Request DLE (251 recommended) |
+| `AT+PHY` | Query the PHY **actually in use**: `+PHY:CUR:2M,TX=2,RX=2,FMT=2` |
+| `AT+PHY=1\|2\|4\|5` | Request 1M / 2M / Coded S=8 (125K) / Coded S=2 (500K) PHY |
+| `AT+DLEN=<27..251>` | Request DLE (251 recommended); MaxTxTime follows the PHY in use |
 | `AT+CONNINT=<units>` | Request connection interval, 1.25 ms units (6=7.5 ms, 12=15 ms) |
 | `AT+RST` | Soft reset |
 
@@ -127,6 +128,33 @@ Expected (244 B/packet, theoretical):
 > bridge is limited to about 81~100 kB/s by the UART. To measure the 2M PHY air
 > ceiling, test on the BLE side directly (SimpleProfile notification test or a
 > second PB-03 as Central), without the serial port.
+
+### 5.1 LE Coded PHY (125K / 500K)
+
+- `AT+PHY=4` (S=8, 125 kbps), `AT+PHY=5` (S=2, 500 kbps); the build switch
+  `USER_BLE_PHY_ENABLE_CODED` is on by default (see `user_ble_phy.h`).
+- `AT+PHY` without parameters reports the PHY **actually in use**:
+  `+PHY:CUR:<mode>,TX=<1|2|4>,RX=<1|2|4>,FMT=<1|2|3|4>`.
+  TX/RX use the BLE PHY encoding (1=1M, 2=2M, 4=Coded); FMT is the controller
+  RF packet format (1=1M, 2=2M, 3=500K, 4=125K).  It reads the controller's
+  connection state, not the last request, so a rejected switch leaves the old
+  values — which is exactly how you confirm what the peer accepted.
+- **The peer must support and accept Coded PHY**: most phone stacks do not.
+  Use two PB-03 boards, or a long-range central/sniffer, to verify.
+- After switching to Coded, send `AT+DLEN=251` again: MaxTxTime is recomputed
+  from the PHY in use (1M=2120, 2M=1060, 500K=4240, 125K=16960 us) and echoed
+  as `+DLEN:REQ,LEN=251,TIME=<us>`.  `+DLEN:ERR:busy` means the controller
+  rejected that time (this SDK declares 2120 us as its supported maximum), so
+  only shorter payloads are possible on Coded.
+- A 251-byte DLE packet takes about 16.7 ms on air at S=8, which does not fit a
+  15 ms interval: start from `AT+CONNINT=24` (30 ms), one packet per event; the
+  `5/5 + ExtendTRX` setup does not apply.
+- Effective throughput is about **8~14 kB/s** (set by the PHY rate), roughly an
+  order of magnitude below 1M.
+- At Coded PHY the UART→BLE direction fills the 4 KB ring quickly (`RINGDROP`
+  rises); measure throughput in the BLE→UART direction.
+- The automatic tuning still requests 2M right after connecting; set
+  `USER_BLE_PHY_REQUEST_2M` to 0 to avoid that switch, then send `AT+PHY=4`.
 
 ## 6. Test steps
 

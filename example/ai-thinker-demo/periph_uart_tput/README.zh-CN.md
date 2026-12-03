@@ -84,8 +84,9 @@ main()
 | `AT+RAW` | 进入**双向**透传模式（`+++` 或断连退出） |
 | `AT+STAT` | 统计：`RX/UART/DROP/DCNT/DRX/RFULL/UL/ULDROP/RETRY/RINGDROP/ATDROP/CONN` |
 | `AT+STAT=0` | 清零统计 |
-| `AT+PHY=1\|2` | 请求 1M / 2M PHY |
-| `AT+DLEN=<27..251>` | 请求 DLE（建议 251） |
+| `AT+PHY` | 查询当前**实际** PHY：`+PHY:CUR:2M,TX=2,RX=2,FMT=2` |
+| `AT+PHY=1\|2\|4\|5` | 请求 1M / 2M / Coded S=8(125K) / Coded S=2(500K) PHY |
+| `AT+DLEN=<27..251>` | 请求 DLE（建议 251），MaxTxTime 按当前实际 PHY 计算 |
 | `AT+CONNINT=<units>` | 请求连接间隔，单位 1.25 ms（6=7.5 ms，12=15 ms） |
 | `AT+RST` | 软复位 |
 
@@ -122,6 +123,29 @@ main()
 > 端到端吞吐会被 UART 卡在约 81~100 kB/s；若要验证 2M PHY 的空口上限，
 > 请直接用 BLE 侧测试（SimpleProfile 通知测试或第二块 PB-03 作为 Central），
 > 不要经过串口。
+
+### 5.1 LE Coded PHY（125K / 500K）
+
+- 命令：`AT+PHY=4`（S=8，125 kbps）、`AT+PHY=5`（S=2，500 kbps），
+  编译开关 `USER_BLE_PHY_ENABLE_CODED` 默认开启（见 `user_ble_phy.h`）。
+- `AT+PHY`（不带参数）查询**实际生效**的 PHY，返回
+  `+PHY:CUR:<mode>,TX=<1|2|4>,RX=<1|2|4>,FMT=<1|2|3|4>`。
+  TX/RX 是 BLE PHY 编码（1=1M、2=2M、4=Coded），FMT 是控制器 RF 包格式
+  （1=1M、2=2M、3=500K、4=125K）。它读的是控制器连接上下文，不是最后一次
+  请求；对端拒绝切换时这里仍保持原值，正好用来确认协商结果。
+- **对端必须支持并接受 Coded PHY**：多数手机的协议栈不支持/不接受，建议用
+  两块 PB-03 互测，或支持长距的中心/抓包器确认。
+- 切到 Coded 后重新发一次 `AT+DLEN=251`：MaxTxTime 会按当前 PHY 重算
+  （1M=2120、2M=1060、500K=4240、125K=16960 µs），返回
+  `+DLEN:REQ,LEN=251,TIME=<µs>`。若返回 `+DLEN:ERR:busy`，说明控制器拒绝了
+  该时间量（本 SDK 声明上限为 2120 µs），Coded 下只能用更小的包长。
+- 251 B 的 DLE 包在 S=8 下空中时间约 16.7 ms，15 ms 间隔放不下：建议
+  `AT+CONNINT=24`（30 ms）起，每事件 1 包；`5/5 + ExtendTRX` 的配置不适用。
+- 有效吞吐约 **8~14 kB/s**（物理速率决定），比 1M 低约一个数量级。
+- Coded 下 UART→BLE 方向会很快填满 4 KB 环（`RINGDROP` 上涨），测吞吐建议
+  只压 BLE→UART 方向。
+- 连接后自动调优仍会先请求 2M；若不想要这次切换，可把
+  `USER_BLE_PHY_REQUEST_2M` 设为 0，再手动 `AT+PHY=4`。
 
 ## 6. 测试步骤
 
