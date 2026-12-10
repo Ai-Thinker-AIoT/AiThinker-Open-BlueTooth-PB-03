@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>linux_build（Linux GCC + 原厂 OTA） | linux_build (Linux GCC + PhyPlus OTA)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
+<a class="nav-item" href="../periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
+<a class="nav-item" href="../periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
+<a class="nav-item" href="../spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
+<a class="nav-item active" href="../linux_build/README.html"><span data-lang="zh">linux_build（Linux GCC + 原厂 OTA）</span><span data-lang="en">linux_build (Linux GCC + OTA)</span></a>
+<a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+<div class="hero">
+  <div class="hero-kicker">Linux GCC · Makefile · 低耦合分层 · 原厂 PhyPlus OTA</div>
+  <h1 id="zh-h-1">linux_build —— Linux GCC 纯 BLE 从机 + 原厂 OTA 示例</h1>
+  <p class="hero-sub">在 Linux 环境下使用 <code>arm-none-eabi-gcc</code> 与 <code>Makefile</code> 构建的纯 BLE 从机示例，1:1 复刻 Keil5 内存布局，构建期自动规范化原厂 <code>.lib</code> 并一键生成 <code>.hex</code> / <code>.hex16</code> / <code>_merged.hexf</code>，已在 PB-03 实板验证 OTA 升级通过。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">角色</span><span class="meta-v">纯 BLE 从机</span></div>
+    <div class="meta-item"><span class="meta-k">OTA 方案</span><span class="meta-v">PhyPlus 原厂 OTA</span></div>
+    <div class="meta-item"><span class="meta-k">工具链</span><span class="meta-v">arm-none-eabi-gcc</span></div>
+    <div class="meta-item"><span class="meta-k">MTU / PHY</span><span class="meta-v">247 / 2M + DLE</span></div>
+    <div class="meta-item"><span class="meta-k">宿主机测试</span><span class="meta-v"><code>make test</code> (ASan)</span></div>
+    <div class="meta-item"><span class="meta-k">实板状态</span><span class="meta-v">OTA 验证通过</span></div>
+  </div>
+</div>
+
+<h2 id="zh-h-2">一、核心特点</h2>
+<ul>
+  <li><strong>Keil5 等价构建</strong>：预处理器宏、<code>scatter_load.sct</code> 内存布局（向量表锁定 <code>0x1FFF1838</code>）与原厂 <code>OTA_internal_flash</code> 跳转入口完全一致；</li>
+  <li><strong>零改动只读 SDK</strong>：构建期从 <code>misc/bb_rom_sym_m0.txt</code> 生成 ROM 符号脚本，并由 <code>tools/normalize_armcc_lib.py</code> 规范化 <code>lib/rf.lib</code>、<code>lib/ble_host.lib</code>；</li>
+  <li><strong>一键全量打包</strong>：<code>tools/pack_phyplus_ota.py</code> 自动产出 Keil 规范多段 <code>.hex</code>、原厂 OTA 升级包 <code>.hex16</code> 与 Bootloader+App 合并镜像 <code>_merged.hexf</code>，内置 ROM RAM 与 <code>OTA_SECTOR</code> 越界检查；</li>
+  <li><strong>低耦合四层架构</strong>：<code>source/user_define/</code>（<code>app_event</code> + <code>app_logic</code>）零 SDK 依赖，通过 <code>app_logic_ops_t</code> 依赖注入，支持 Linux 宿主机直接运行单元测试。</li>
+</ul>
+
+<h2 id="zh-h-3">二、GATT 服务与 <code>0xFFF1</code> 内置命令</h2>
+<div class="table-wrap"><table><thead><tr><th>服务</th><th>UUID</th><th>说明</th></tr></thead><tbody>
+<tr><td>GAP / GATT</td><td><code>0x1800</code> / <code>0x1801</code></td><td>设备名 <code>AI-Linux-PB03</code>，广播间隔 500 ms，发射功率 -2 dBm</td></tr>
+<tr><td>Device Information</td><td><code>0x180A</code></td><td>Model <code>PB-03F</code>、Manufacturer <code>AI-Thinker</code>、Serial Number（12 位 MAC）、System ID</td></tr>
+<tr><td><strong>PhyPlus OTA Service</strong></td><td><code>5833ff01-9b8b-5191-6142-22a4536ef123</code></td><td><code>5833ff02</code>（命令写）/ <code>5833ff03</code>（响应通知），配合 <code>bootloader/PB-03_v315_otaboot.hex</code></td></tr>
+<tr><td>User Service</td><td><code>0xFFF0</code></td><td><code>0xFFF1</code>（Write / Write No Rsp）/ <code>0xFFF2</code>（Notify / Read + CCCD）</td></tr>
+</tbody></table></div>
+
+<div class="table-wrap"><table><thead><tr><th>写入 <code>0xFFF1</code>（Hex）</th><th>行为</th><th>Notify 回复（<code>0xFFF2</code>）</th></tr></thead><tbody>
+<tr><td><code>01</code></td><td>查询运行状态</td><td><code>81 &lt;sleep_on&gt; &lt;connected&gt; &lt;rx_cnt_lo&gt; &lt;rx_cnt_hi&gt;</code></td></tr>
+<tr><td><code>07 00</code> / <code>07 01</code></td><td>关闭 / 开启低功耗睡眠（<code>MOD_USR1</code>），同步广播包标志位</td><td><code>87 &lt;sleep_on&gt;</code></td></tr>
+<tr><td><code>0F</code></td><td>200 ms 后软复位进入原厂 OTA Bootloader</td><td><code>8F 00</code></td></tr>
+<tr><td>其他任意字节</td><td>原样回显</td><td>原数据</td></tr>
+</tbody></table></div>
+
+<h2 id="zh-h-4">三、512 KB Flash 与 SRAM 实测占用</h2>
+<div class="table-wrap"><table><thead><tr><th>区域</th><th>地址范围</th><th>实测占用</th><th>说明</th></tr></thead><tbody>
+<tr><td>SRAM <code>ER_IROM1</code> + BSS + Stack</td><td><code>0x1FFF1838</code> – <code>0x1FFFA518</code></td><td><code>36,064 B</code></td><td>落在 48 KB 休眠保持区（余量约 6.9 KB）</td></tr>
+<tr><td>Flash App SRAM Bank0</td><td><code>0x11011000</code> – <code>0x1101FFFF</code></td><td><code>30,724 / 61,440 B</code></td><td>约 50% 利用率（7 个 OTA 分区）</td></tr>
+<tr><td>Flash App XIP</td><td><code>0x11020000</code> – <code>0x1103FFFF</code></td><td><code>39,976 B</code></td><td>约 31% 利用率</td></tr>
+</tbody></table></div>
+
+<h2 id="zh-h-5">四、构建、测试与烧录</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd example/ai-thinker-demo/linux_build
+make -j            # 产出 build/linux_build.hex、.hex16、_merged.hexf
+make test          # Linux 宿主机运行 user_define 单元测试（ASan + UBSan）
+make DEBUG=1 -j    # 调试构建（-Og -g3）；另支持 SLEEP=0、OTA=0、asm、bins、clean</code></pre></div>
+<div class="callout callout-info">首次烧录直接用 <code>PhyPlusKit</code> 烧录 <code>build/linux_build_merged.hexf</code>；后续空中升级通过 PhyPlus OTA 手机工具下发 <code>build/linux_build.hex16</code>。完整参数与注意事项见 <a href="README.zh-CN.md">README.zh-CN.md</a>。</div>
+        </div>
+
+        <div data-lang="en" id="doc-en">
+<div class="hero">
+  <div class="hero-kicker">Linux GCC · Makefile · Layered Architecture · PhyPlus Original OTA</div>
+  <h1 id="en-h-1">linux_build — Linux GCC Pure BLE Peripheral + PhyPlus Original OTA</h1>
+  <p class="hero-sub">Pure BLE peripheral demo built on Linux with <code>arm-none-eabi-gcc</code> and <code>Makefile</code>. Matches the Keil5 memory map 1:1, automatically normalizes vendor <code>.lib</code> archives, and outputs <code>.hex</code>, <code>.hex16</code>, and <code>_merged.hexf</code> in one command; BLE OTA verified on PB-03 hardware.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Role</span><span class="meta-v">BLE Peripheral</span></div>
+    <div class="meta-item"><span class="meta-k">OTA</span><span class="meta-v">PhyPlus Original</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">arm-none-eabi-gcc</span></div>
+    <div class="meta-item"><span class="meta-k">MTU / PHY</span><span class="meta-v">247 / 2M + DLE</span></div>
+    <div class="meta-item"><span class="meta-k">Host tests</span><span class="meta-v"><code>make test</code> (ASan)</span></div>
+    <div class="meta-item"><span class="meta-k">Hardware</span><span class="meta-v">OTA Verified</span></div>
+  </div>
+</div>
+
+<h2 id="en-h-2">1. Key Highlights</h2>
+<ul>
+  <li><strong>Keil5 output parity</strong>: matching defines, <code>scatter_load.sct</code> memory map (vector table locked at <code>0x1FFF1838</code>), and <code>OTA_internal_flash</code> boot compatibility;</li>
+  <li><strong>Zero SDK edits</strong>: generates ROM symbol linker scripts from <code>misc/bb_rom_sym_m0.txt</code> and normalizes <code>lib/rf.lib</code> + <code>lib/ble_host.lib</code> at build time;</li>
+  <li><strong>One-command OTA packaging</strong>: <code>tools/pack_phyplus_ota.py</code> outputs Keil-compatible <code>.hex</code>, ≤16 KB BLE OTA <code>.hex16</code>, and merged single-file <code>_merged.hexf</code> with overlap guards;</li>
+  <li><strong>Low-coupling architecture</strong>: pure-C <code>source/user_define/</code> (<code>app_event</code> + <code>app_logic</code>) has zero SDK dependencies and runs natively under <code>make test</code>.</li>
+</ul>
+
+<h2 id="en-h-3">2. Build, Test &amp; Flash</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd example/ai-thinker-demo/linux_build
+make -j            # Builds build/linux_build.hex, .hex16, and _merged.hexf
+make test          # Runs Linux host unit tests (ASan + UBSan)
+make DEBUG=1 -j    # Debug build (-Og -g3); also supports SLEEP=0, OTA=0, asm, bins, clean</code></pre></div>
+<div class="callout callout-info">Flash <code>build/linux_build_merged.hexf</code> with <code>PhyPlusKit</code> for first-time bring-up, and upgrade over BLE using <code>build/linux_build.hex16</code>. Full documentation: <a href="README.md">README.md</a> / <a href="README.zh-CN.md">README.zh-CN.md</a>.</div>
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

@@ -38,6 +38,7 @@
 <a class="nav-item" href="example/ai-thinker-demo/periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
 <a class="nav-item" href="example/ai-thinker-demo/periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
 <a class="nav-item" href="example/ai-thinker-demo/spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
+<a class="nav-item" href="example/ai-thinker-demo/linux_build/README.html"><span data-lang="zh">linux_build（Linux GCC + 原厂 OTA）</span><span data-lang="en">linux_build (Linux GCC + OTA)</span></a>
 <a class="nav-item" href="example/ai-thinker-demo/slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
 <a class="nav-item" href="example/ai-thinker-demo/slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
 </div>
@@ -54,7 +55,7 @@
     <div class="meta-item"><span class="meta-k">SDK 版本</span><span class="meta-v">3.1.5</span></div>
     <div class="meta-item"><span class="meta-k">适用芯片</span><span class="meta-v">PHY6222 / PHY6252 / PB-03</span></div>
     <div class="meta-item"><span class="meta-k">开发工具</span><span class="meta-v">Keil MDK5 · GCC</span></div>
-    <div class="meta-item"><span class="meta-k">自研示例</span><span class="meta-v">7 个</span></div>
+    <div class="meta-item"><span class="meta-k">自研示例</span><span class="meta-v">8 个</span></div>
     <div class="meta-item"><span class="meta-k">上游基线</span><span class="meta-v"><code>sdk-v3.1.5-upstream</code></span></div>
   </div>
 </div>
@@ -79,8 +80,9 @@
 │       ├── periph_uart_tput/  # BLE-UART 吞吐示例（1 Mbaud UART DMA）
 │       ├── periph_spi_bridge/ # BLE-SPI 从机透传（P32 READY、4 KB 环）
 │       ├── spi_master_test/   # periph_spi_bridge 的 SPI 主机测试固件
-│       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
-│       └── slboot/        # SLB OTA bootloader
+│       ├── linux_build/       # Linux GCC 纯 BLE 从机 + 原厂 OTA + 宿主机单测
+│       ├── slb_ota/           # SLB OTA 应用示例（配合 slboot 使用）
+│       └── slboot/            # SLB OTA bootloader
 ├── scripts/               # 仓库维护脚本
 ├── docs/                  # 烧录指引与配图（PB-03F模组烧录指引.md / .html）
 ├── README.md              # 英文版（默认）
@@ -115,6 +117,11 @@
     <p class="card-desc">periph_spi_bridge 的 SPI0 主机测试固件：4 MHz、P32 READY 输入、默认仅下行、248 字节帧；烧到第二块 PB-03。</p>
     <div class="card-foot"><span class="card-path">Keil MDK5</span><span class="card-link">README →</span></div>
   </a>
+  <a class="card" href="example/ai-thinker-demo/linux_build/README.html">
+    <div class="card-top"><span class="card-icon">⚙</span><span class="card-title">linux_build</span><span class="badge badge-ota">Linux GCC + OTA</span></div>
+    <p class="card-desc">Linux GCC + Makefile 纯 BLE 从机 + 原厂 PhyPlus OTA 低耦合示例：Keil5 等价内存布局、自动产出 <code>.hex</code> / <code>.hex16</code> / <code>_merged.hexf</code> 与 <code>make test</code> 宿主机单测（已实板验证 OTA 通过）。</p>
+    <div class="card-foot"><span class="card-path">Linux GCC</span><span class="card-link">README →</span></div>
+  </a>
   <a class="card" href="example/ai-thinker-demo/slb_ota/README.html">
     <div class="card-top"><span class="card-icon">⇪</span><span class="card-title">slb_ota</span><span class="badge badge-ota">BLE OTA</span></div>
     <p class="card-desc">基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 <strong>PPSP</strong> 服务接收固件。</p>
@@ -136,8 +143,8 @@
 <ol><li>编译输出到各工程的 <code>Objects/</code>、<code>Listings/</code>（已被 <code>.gitignore</code> 忽略，请勿提交）</li></ol>
 <div class="callout callout-info">本仓库的<strong>自研示例</strong>不提供 <code>.uvoptx</code> / <code>.uvguix.*</code>（个人调试配置，Keil 首次打开会自动生成）；<br />原厂示例中个别目录可能自带 <code>.uvoptx</code>，保持上游原样。</div>
 <h3 id="zh-h-6">3.2 GCC</h3>
-<p>当前提供 <code>gcc/Makefile</code> 的自研示例：</p>
-<div class="table-wrap"><table><thead><tr><th>示例</th><th>命令</th></tr></thead><tbody><tr><td>slb_ota</td><td><code>cd example/ai-thinker-demo/slb_ota/gcc &amp;&amp; make -j</code></td></tr><tr><td>slboot</td><td><code>cd example/ai-thinker-demo/slboot/gcc &amp;&amp; make -j</code></td></tr></tbody></table></div>
+<p>当前提供 <code>Makefile</code> 的自研示例：</p>
+<div class="table-wrap"><table><thead><tr><th>示例</th><th>命令</th><th>说明</th></tr></thead><tbody><tr><td><strong>linux_build</strong></td><td><code>cd example/ai-thinker-demo/linux_build &amp;&amp; make -j</code></td><td><strong>推荐（开箱即编）</strong>：自动规范化 <code>lib/*.lib</code> 并一键生成 <code>.hex</code>、<code>.hex16</code>、<code>_merged.hexf</code>，支持 <code>make test</code> 宿主机单测</td></tr><tr><td>slb_ota</td><td><code>cd example/ai-thinker-demo/slb_ota/gcc &amp;&amp; make -j</code></td><td>沿袭原厂 <code>components.mk</code>，需额外提供原厂 GCC 静态库 <code>libphy6222_*.a</code></td></tr><tr><td>slboot</td><td><code>cd example/ai-thinker-demo/slboot/gcc &amp;&amp; make -j</code></td><td>沿袭原厂 <code>slb_components.mk</code>，需额外提供原厂 GCC 静态库 <code>libphy6222_*.a</code></td></tr></tbody></table></div>
 <p>需要 <code>arm-none-eabi-gcc</code> 工具链。<code>multiconn</code>、<code>low_power_adv</code>、<code>periph_uart_tput</code>、<code>periph_spi_bridge</code>、<code>spi_master_test</code> 目前仅提供 Keil 工程。 <code>slb_ota</code> 的 GCC 与 Keil 编译宏差异见 <a href="example/ai-thinker-demo/slb_ota/README.html#zh-h-6">slb_ota/README.html</a>。</p>
 <hr />
 <h2 id="zh-h-7">四、与上游 SDK 同步</h2>
@@ -155,7 +162,7 @@ git merge upstream/v3.1.6
 <div class="callout callout-info">仓库维护者首次推送时记得把基线标签一起推上去（<code>git push origin sdk-v3.1.5-upstream</code>，升级后推送新标签）。</div>
 <hr />
 <h2 id="zh-h-8">五、提交约定</h2>
-<ul><li>不要提交构建产物：<code>Objects/</code>、<code>Listings/</code>、<code>*.axf</code>、<code>*.htm</code>、<code>*.lnp</code>、<code>*.dep</code>、 <code>*.uvguix.*</code>、<code>*.hex16</code>（<code>.gitignore</code> 已覆盖）</li><li>各 OTA bootloader 工程 <code>bin/</code> 目录下的 <code>ER_ROM_CODE</code>、<code>JUMP_TABLE</code>、<code>OTA_APP_LOADER</code>、 <code>OTA_SECTOR</code>（如 <code>example/ai-thinker-demo/slboot/bin/</code>、<code>example/OTA/OTA_internal_flash/bin/</code>） 是 <strong>Keil <code>fromelf --bin</code> 导出的分段产物</strong>（沿袭原厂随仓保留，供直接烧录/合并镜像参考； 重新编译对应工程时会被覆盖），请勿删除或将 <code>bin/</code> 加入 <code>.gitignore</code></li><li>新增业务代码请放在各示例的 <code>source/user_define/</code> 下，避免修改 SDK profile 源码</li><li>新增示例请放在 <code>example/ai-thinker-demo/&lt;demo&gt;/</code>，并保持 3 层深度</li></ul>
+<ul><li>不要提交构建产物：<code>Objects/</code>、<code>Listings/</code>、<code>linux_build/build/</code>、<code>*.axf</code>、<code>*.htm</code>、<code>*.lnp</code>、<code>*.dep</code>、 <code>*.uvguix.*</code>、<code>*.hex16</code>、<code>*.hexf</code>（<code>.gitignore</code> 已覆盖；<code>linux_build/bootloader/PB-03_v315_otaboot.hex</code> 为预编译 OTA bootloader 输入文件，已通过 <code>linux_build/.gitignore</code> 放行）</li><li>各 OTA bootloader 工程 <code>bin/</code> 目录下的 <code>ER_ROM_CODE</code>、<code>JUMP_TABLE</code>、<code>OTA_APP_LOADER</code>、 <code>OTA_SECTOR</code>（如 <code>example/ai-thinker-demo/slboot/bin/</code>、<code>example/OTA/OTA_internal_flash/bin/</code>） 是 <strong>Keil <code>fromelf --bin</code> 导出的分段产物</strong>（沿袭原厂随仓保留，供直接烧录/合并镜像参考； 重新编译对应工程时会被覆盖），请勿删除或将 <code>bin/</code> 加入 <code>.gitignore</code></li><li>新增业务代码请放在各示例的 <code>source/user_define/</code> 下，避免修改 SDK profile 源码</li><li>新增示例请放在 <code>example/ai-thinker-demo/&lt;demo&gt;/</code>，并保持 3 层深度</li></ul>
 <hr />
 <h2 id="zh-h-9">六、许可证</h2>
 <p>原厂 SDK、<code>lib/*.lib</code>、<code>components/ethermind/</code>（第三方 mesh 库）、 <code>components/libraries/tinycrypt-0.2.8/</code> 等均遵循其各自的授权条款， 公开分发前请确认已获得相应授权。详见各目录内的 LICENSE / 版权声明。</p>
@@ -169,7 +176,7 @@ git merge upstream/v3.1.6
     <div class="meta-item"><span class="meta-k">SDK version</span><span class="meta-v">3.1.5</span></div>
     <div class="meta-item"><span class="meta-k">Devices</span><span class="meta-v">PHY6222 / PHY6252 / PB-03</span></div>
     <div class="meta-item"><span class="meta-k">Toolchains</span><span class="meta-v">Keil MDK5 · GCC</span></div>
-    <div class="meta-item"><span class="meta-k">Examples</span><span class="meta-v">7</span></div>
+    <div class="meta-item"><span class="meta-k">Examples</span><span class="meta-v">8</span></div>
     <div class="meta-item"><span class="meta-k">Upstream tag</span><span class="meta-v"><code>sdk-v3.1.5-upstream</code></span></div>
   </div>
 </div>
@@ -194,8 +201,9 @@ git merge upstream/v3.1.6
 │       ├── periph_uart_tput/  # BLE-UART throughput demo (1 Mbaud UART DMA)
 │       ├── periph_spi_bridge/ # BLE-SPI slave bridge (P32 READY, 4 KB rings)
 │       ├── spi_master_test/   # SPI master test firmware for periph_spi_bridge
-│       ├── slb_ota/       # SLB OTA application example (works with slboot)
-│       └── slboot/        # SLB OTA bootloader
+│       ├── linux_build/       # Linux GCC pure BLE peripheral + PhyPlus OTA + host unit tests
+│       ├── slb_ota/           # SLB OTA application example (works with slboot)
+│       └── slboot/            # SLB OTA bootloader
 ├── scripts/               # Repository maintenance scripts
 ├── docs/                  # Flashing guides &amp; images (PB-03F_Flashing_Guide.md / .html)
 ├── README.md              # English (default)
@@ -230,6 +238,11 @@ git merge upstream/v3.1.6
     <p class="card-desc">SPI0 master test firmware for periph_spi_bridge: 4 MHz, P32 READY input, downlink-only default, 248-byte frames; flash to a second PB-03.</p>
     <div class="card-foot"><span class="card-path">Keil MDK5</span><span class="card-link">README →</span></div>
   </a>
+  <a class="card" href="example/ai-thinker-demo/linux_build/README.html">
+    <div class="card-top"><span class="card-icon">⚙</span><span class="card-title">linux_build</span><span class="badge badge-ota">Linux GCC + OTA</span></div>
+    <p class="card-desc">Linux GCC + Makefile pure BLE peripheral + PhyPlus original OTA low-coupling demo: 1:1 Keil5 memory map, automated <code>.hex</code> / <code>.hex16</code> / <code>_merged.hexf</code> packaging, and <code>make test</code> host unit tests (OTA verified on PB-03).</p>
+    <div class="card-foot"><span class="card-path">Linux GCC</span><span class="card-link">README →</span></div>
+  </a>
   <a class="card" href="example/ai-thinker-demo/slb_ota/README.html">
     <div class="card-top"><span class="card-icon">⇪</span><span class="card-title">slb_ota</span><span class="badge badge-ota">BLE OTA</span></div>
     <p class="card-desc">OTA application example based on SLB (Smart Low-power Bootloader); receives firmware over the <strong>PPSP</strong> service.</p>
@@ -251,8 +264,8 @@ git merge upstream/v3.1.6
 <ol><li>Build outputs go to each project's <code>Objects/</code> and <code>Listings/</code> (ignored by <code>.gitignore</code>; do not commit)</li></ol>
 <div class="callout callout-info">The <strong>AI-Thinker examples</strong> do not ship <code>.uvoptx</code> / <code>.uvguix.*</code> files (personal debug settings; Keil generates them on first open).<br />A few upstream example directories may contain their own <code>.uvoptx</code>; those are kept exactly as upstream.</div>
 <h3 id="en-h-6">3.2 GCC</h3>
-<p>AI-Thinker examples that provide a <code>gcc/Makefile</code>:</p>
-<div class="table-wrap"><table><thead><tr><th>Example</th><th>Command</th></tr></thead><tbody><tr><td>slb_ota</td><td><code>cd example/ai-thinker-demo/slb_ota/gcc &amp;&amp; make -j</code></td></tr><tr><td>slboot</td><td><code>cd example/ai-thinker-demo/slboot/gcc &amp;&amp; make -j</code></td></tr></tbody></table></div>
+<p>AI-Thinker examples that provide a <code>Makefile</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Example</th><th>Command</th><th>Notes</th></tr></thead><tbody><tr><td><strong>linux_build</strong></td><td><code>cd example/ai-thinker-demo/linux_build &amp;&amp; make -j</code></td><td><strong>Recommended (builds out of the box)</strong>: auto-normalizes <code>lib/*.lib</code>, outputs <code>.hex</code> / <code>.hex16</code> / <code>_merged.hexf</code>, supports <code>make test</code> host unit tests</td></tr><tr><td>slb_ota</td><td><code>cd example/ai-thinker-demo/slb_ota/gcc &amp;&amp; make -j</code></td><td>Follows upstream <code>components.mk</code>; requires vendor GCC static libs (<code>libphy6222_*.a</code>)</td></tr><tr><td>slboot</td><td><code>cd example/ai-thinker-demo/slboot/gcc &amp;&amp; make -j</code></td><td>Follows upstream <code>slb_components.mk</code>; requires vendor GCC static libs (<code>libphy6222_*.a</code>)</td></tr></tbody></table></div>
 <p>Requires the <code>arm-none-eabi-gcc</code> toolchain. <code>multiconn</code>, <code>low_power_adv</code>, <code>periph_uart_tput</code>, <code>periph_spi_bridge</code> and <code>spi_master_test</code> currently only provide Keil projects. For differences between the GCC and Keil configurations of <code>slb_ota</code>, see <a href="example/ai-thinker-demo/slb_ota/README.html#en-h-6">slb_ota/README.html</a>.</p>
 <hr />
 <h2 id="en-h-7">4. Syncing with the Upstream SDK</h2>
@@ -270,7 +283,7 @@ git merge upstream/v3.1.6
 <div class="callout callout-info">Maintainers: remember to push the baseline tag on the first push (<code>git push origin sdk-v3.1.5-upstream</code>, or the new tag after an upgrade).</div>
 <hr />
 <h2 id="en-h-8">5. Commit Conventions</h2>
-<ul><li>Do not commit build artifacts: <code>Objects/</code>, <code>Listings/</code>, <code>*.axf</code>, <code>*.htm</code>, <code>*.lnp</code>, <code>*.dep</code>, <code>*.uvguix.*</code>, <code>*.hex16</code> (already covered by <code>.gitignore</code>)</li><li><code>ER_ROM_CODE</code>, <code>JUMP_TABLE</code>, <code>OTA_APP_LOADER</code>, <code>OTA_SECTOR</code> under each OTA bootloader's <code>bin/</code> directory (e.g. <code>example/ai-thinker-demo/slboot/bin/</code>, <code>example/OTA/OTA_internal_flash/bin/</code>) are <strong>segmented <code>fromelf --bin</code> outputs retained in the repository</strong> (matching upstream) for direct flashing / image merging; they are overwritten whenever the bootloader is rebuilt — do not delete them or ignore <code>bin/</code> in <code>.gitignore</code></li><li>Put new application code under each example's <code>source/user_define/</code>; avoid modifying SDK profile sources</li><li>Add new examples under <code>example/ai-thinker-demo/&lt;demo&gt;/</code> and keep the 3-level depth</li></ul>
+<ul><li>Do not commit build artifacts: <code>Objects/</code>, <code>Listings/</code>, <code>linux_build/build/</code>, <code>*.axf</code>, <code>*.htm</code>, <code>*.lnp</code>, <code>*.dep</code>, <code>*.uvguix.*</code>, <code>*.hex16</code>, <code>*.hexf</code> (already covered by <code>.gitignore</code>; <code>linux_build/bootloader/PB-03_v315_otaboot.hex</code> is a prebuilt OTA bootloader input explicitly tracked via <code>linux_build/.gitignore</code>)</li><li><code>ER_ROM_CODE</code>, <code>JUMP_TABLE</code>, <code>OTA_APP_LOADER</code>, <code>OTA_SECTOR</code> under each OTA bootloader's <code>bin/</code> directory (e.g. <code>example/ai-thinker-demo/slboot/bin/</code>, <code>example/OTA/OTA_internal_flash/bin/</code>) are <strong>segmented <code>fromelf --bin</code> outputs retained in the repository</strong> (matching upstream) for direct flashing / image merging; they are overwritten whenever the bootloader is rebuilt — do not delete them or ignore <code>bin/</code> in <code>.gitignore</code></li><li>Put new application code under each example's <code>source/user_define/</code>; avoid modifying SDK profile sources</li><li>Add new examples under <code>example/ai-thinker-demo/&lt;demo&gt;/</code> and keep the 3-level depth</li></ul>
 <hr />
 <h2 id="en-h-9">6. License</h2>
 <p>The upstream SDK, <code>lib/*.lib</code>, <code>components/ethermind/</code> (third-party mesh library), <code>components/libraries/tinycrypt-0.2.8/</code> and others are governed by their respective licenses. Confirm that the required permissions are obtained before public distribution. See the LICENSE files / copyright notices in each directory.</p>
