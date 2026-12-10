@@ -21,6 +21,7 @@ application code and demos are kept here so the tree can be diffed against upstr
 | **periph_uart_tput** | Application | Single-role **bidirectional BLE-UART bridge / throughput demo** based on `simpleBlePeripheral`. AT command framework, 1 Mbaud UART TX DMA, AI-Thinker BLE UART service (`55535343-…`), auto DLE 251 + LE 2M, 5/5 packets per event; measured ~81 kB/s zero-loss. No OTA/FS. | Keil MDK5 | [README](periph_uart_tput/README.md) |
 | **periph_spi_bridge** | Application | **BLE ↔ SPI-slave bridge** derived from `periph_uart_tput`: SPI0 slave + DMA CH1/CH2, fixed 248-byte frames, **P32 READY** handshake (no DATA/BUSY), 4 KB TX/RX rings, DMA RX ISR parse + application-task re-arm, plaintext 8/8, 4 MHz master; measured ~100 kB/s downlink. 4 MHz MISO has ~8% error-rate limitation. | Keil MDK5 | [README](periph_spi_bridge/README.md) |
 | **spi_master_test** | Test tool | SPI0 **master** test firmware for `periph_spi_bridge`: **4 MHz**, **P32 READY input**, downlink-only default profile, 248-byte frames, logs over UART0. Flash it to a second PB-03 to exercise the SPI slave demo. | Keil MDK5 | [README](spi_master_test/README.md) |
+| **ble_ping** | Test tool | **BLE application-level RTT / ping** demo. Two PB-03 boards run the same image; `AT+ROLE=1` turns one into the pinger (scan/connect), the other stays responder (advertise/echo). Reports min/avg/max/P50/P95/P99, jitter and loss; AT controls for CI, PHY (1M/2M/Coded), DLE and payload size. Plaintext, no sleep, RTC timestamp (~30 µs). | Keil MDK5 | [README](ble_ping/README.md) |
 | **slb_ota** | Application | OTA application based on **SLB (Smart Low-power Bootloader)**. Receives firmware over the **PPSP** service (`0xFEB3`) and soft-resets into the bootloader, which applies the image. | Keil MDK5 + GCC | [README](slb_ota/README.md) |
 | **slboot** | Bootloader | SLB OTA **bootloader** derived from the vendor example: checks the Flash exchange area, moves the new image and jumps to it. Required by the OTA flow of both applications above. | Keil MDK5 + GCC | [README](slboot/README.md) |
 
@@ -36,6 +37,7 @@ slb_ota   ──PPSP OTA─────────┘
 - `periph_uart_tput` is also **standalone** (no OTA/bootloader dependency) and is the reference for a single-role bidirectional BLE-UART bridge.
 - `periph_spi_bridge` is the SPI-slave variant of the same bridge; it is standalone and intended for hosts that need more than the 1 Mbaud UART ceiling.
 - `spi_master_test` is the companion SPI master firmware for `periph_spi_bridge`; it is a test tool, not a BLE application.
+- `ble_ping` is a **standalone two-board latency test tool**. It is derived from `multiconn` but pared down to the dual-role scheduler, AT framework and BLE UART service; no OTA/FS.
 - `multiconn` and `slb_ota` are **applications**; `slboot` is the **bootloader** they boot through.
 - Both applications write the new image into the SLB exchange area and set the `"OTAF"` flag, then soft-reset; `slboot` performs the move on the next boot.
 - First-time flashing always needs `slboot` plus the application (see each demo's README for the partition layout).
@@ -49,6 +51,7 @@ slb_ota   ──PPSP OTA─────────┘
 | Build a single-role bidirectional BLE-UART bridge with AT + UART DMA | `periph_uart_tput` |
 | Go beyond the 1 Mbaud UART ceiling with a BLE ↔ SPI-slave bridge | `periph_spi_bridge` |
 | Exercise the SPI slave with a second PB-03 acting as SPI master | `spi_master_test` (+ `periph_spi_bridge`) |
+| Measure BLE central↔peripheral round-trip latency (ping-style) | `ble_ping` |
 | Add BLE OTA (PPSP) to a peripheral application | `slb_ota` (+ `slboot`) |
 | Understand or modify the SLB boot / upgrade logic | `slboot` |
 
