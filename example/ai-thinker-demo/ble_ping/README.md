@@ -30,8 +30,9 @@ Pinger (Central)                                Responder (Peripheral)
 ```
 
 - The pinger reports **min / avg / max / P50 / P95 / P99 / jitter / loss**.
-- The responder echoes synchronously in the GATT write callback; there is no
-  extra OSAL event hop.
+- The responder calls Notify immediately from its GATT write callback; the
+  callback, L2CAP/GATT tasks and the central GAP callback still cross connection
+  events, so the application-level RTT is larger than one or two events.
 - The same firmware runs on both boards. The role is selected at run time with
   `AT+ROLE=0|1`; the boot default is Responder.
 - An optional `Write Request + ATT Response` mode (`AT+PING=...,1`) is provided
@@ -45,8 +46,11 @@ connection interval (CI):
 - the central's write goes out in the next connection event;
 - the peripheral's GATT callback runs after that event, so the notification is
   normally sent in the **following** connection event;
-- the result is usually in **[CI, 2×CI]**, depending on the phase of the write
-  relative to the connection event.
+- the **event-level** minimum is roughly [CI, 2×CI], depending on the phase of
+  the write relative to the connection event;
+- the **application-level measurement** (t0 to the central `dataNotify` callback)
+  also crosses GATT/L2CAP/central-GAP task hops; on this dual-role stack it is
+  typically **3–4×CI**, not pure air time.
 
 Report the distribution and percentiles, not just the mean. Theoretical
 event-scheduling floor for an 8-byte Notify payload:
@@ -86,12 +90,12 @@ Resource usage (ARMCC V5.06, current project):
 
 | Item | Value |
 |------|-------|
-| Code | 112,744 B |
+| Code | 112,748 B |
 | RO-data | 3,388 B |
 | RW + ZI | 27,548 B |
 | Flash image (Total ROM) | 116,608 B |
 | `ER_IROM1` (SRAM code) | 0xE500 / 0xE7C8, 696 B free |
-| `ER_ROM_XIP` | 0x14430 / 0x1C000 |
+| `ER_ROM_XIP` | 0x14434 / 0x1C000 |
 
 > `ping_app.o` / `ping_at.o` / `ping_link.o` are placed in `ER_ROM_XIP` because
 > `ER_IROM1` is nearly full on the multiconn baseline. The raw RTT ring holds
@@ -122,8 +126,9 @@ The demo reuses the AI-Thinker BLE UART service:
 |---------|------|-----------------|
 | AI-Thinker BLE UART | `55535343-FE7D-4AE5-8FA9-9FAFD205E455` | Char1 `49535343-8841-43F4-A8D4-ECBE34729BB3`: Write / WriteWithoutResp (central → peripheral)<br>Char2 `49535343-1E4D-4BD9-BA61-23C647249616`: Read / Notify (peripheral → central) |
 
-After SDP the pinger writes `01 00` to Char2's CCCD, then starts pinging. The
-responder echoes directly in `uartService_WriteAttrCB()`.
+After SDP the pinger writes `01 00` to Char2's CCCD, then starts pinging. On the
+responder, `uartService_WriteAttrCB()` forwards the write to its RX callback and
+`ping_app_on_ble_rx()` calls `UartService_SendNotify()` to echo.
 
 ---
 
@@ -169,7 +174,7 @@ AT UART: 1 Mbaud, CR/LF terminated, command names are case-insensitive.
 | Command | Description |
 |---------|-------------|
 | `AT+CONNINT` | Query current CI: `+CONNINT:CUR=<units>,US=<us>,LAT=<n>`; `units` is 1.25 ms, `US` is exact microseconds |
-| `AT+CONNINT=<units>` | Request CI in 1.25 ms units (6 = 7.5 ms, 12 = 15 ms, 24 = 30 ms). **The Pinger must set it before connecting**: the multi-role central does not support a run-time update. While connected it only submits one HCI update (`+CONNINT:UPDATE,...,RC=0`), which does not change the link; use `AT+ROLE=0` → `AT+ROLE=1` to reconnect. On the connected Responder it returns `central_only` |
+| `AT+CONNINT=<units>` | Request CI in 1.25 ms units (6 = 7.5 ms, 12 = 15 ms, 24 = 30 ms). **The Pinger must set it before connecting**: run-time updates are not reliable on the multi-role central. While connected it submits one HCI update (`+CONNINT:UPDATE,...,RC=0` only means the command was accepted); the result is not guaranteed — use `AT+ROLE=0` → `AT+ROLE=1` to reconnect. On the connected Responder it returns `central_only` |
 | `AT+PHY` | Query the PHY in use: `+PHY:CUR=<1|2|4|5>,TX=,RX=,FMT=` |
 | `AT+PHY=1\|2\|4\|5` | 1M / 2M / Coded S=8 (125K) / Coded S=2 (500K) |
 | `AT+DLEN` | Query DLE: `+DLEN:LOCAL_TX=,LOCAL_RX=,PEER_TX=,PEER_RX=` |
@@ -180,12 +185,13 @@ AT UART: 1 Mbaud, CR/LF terminated, command names are case-insensitive.
 ```
 +PING:ROLE=1,RUN=0,RDY=1,CI=6,LAT=0,PHY=1/1,FMT=1,LEN=8,MODE=0
 +PING:TX=100,RX=100,LOST=0,DUP=0,ERR=0,RSSI=-52
-+PING:RTT:MIN=7620,AVG=11430,MAX=15002,P50=11250,P95=14900,P99=15000,JIT=210
++PING:RTT:MIN=27648,AVG=30843,MAX=43914,P50=28750,P95=36750,P99=43250,JIT=3520
 ```
 
 - `CI` is in 1.25 ms units; `PHY`/`FMT` are read from the controller.
-- The RTT line is in **microseconds**; `JIT` is the mean absolute difference
-  between consecutive samples.
+- The RTT line is in **microseconds** (the values above are the measured 7.5 ms
+  CI, 137 ms-interval run); `JIT` is the mean absolute difference between
+  consecutive samples.
 
 ---
 
@@ -231,10 +237,10 @@ AT+DLEN=251
 AT+PING=100,137,8
 ```
 
-> **The CI must be set before connecting.** The multiconn dual-role central
-> does not support a run-time parameter update (`multi.c`: “for multi-role as
-> master not support parameter update”), so `AT+CONNINT` on a live link only
-> prints `+CONNINT:UPDATE,...,RC=0`; the CI does not change. Use
+> **The CI must be set before connecting.** Run-time updates are not reliable
+> on the multiconn dual-role central (`multi.c`: “for multi-role as master not
+> support parameter update”). `AT+CONNINT` on a live link submits an HCI update
+> and prints `+CONNINT:UPDATE,...,RC=0`, but the result is not guaranteed; use
 > `AT+ROLE=0` → `AT+ROLE=1` to reconnect.
 >
 > This demo clears `g_ll_conn_ctx.connInterval` in
@@ -257,7 +263,7 @@ AT+PING=100,137,8
 | Ping interval | e.g. 137 ms (not a CI multiple) | Avoid phase bias |
 | Distance | near / mid / far | Retries, loss, RTT steps |
 
-Estimates (to be confirmed on hardware):
+Theoretical floor vs application-level measurement:
 
 | Condition | Theoretical event floor | Application-level measurement (100/50 pings, zero loss) |
 |-----------|--------------------------|----------------------------------------------------------|

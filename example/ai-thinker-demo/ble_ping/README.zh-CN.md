@@ -28,7 +28,8 @@ Pinger（Central / 主机）                       Responder（Peripheral / 从�
 ```
 
 - 主机记录 `t0`/`t1`，统计 **min / avg / max / P50 / P95 / P99 / 抖动 / 丢包**；
-- 从机在 GATT 写回调里同步回显，没有额外的 OSAL 事件跳转；
+- 从机在 GATT 写回调里立即调用 Notify 回显；但从机回调、L2CAP/GATT 任务和主机
+  GAP 回调仍会跨连接事件，所以应用层 RTT 通常明显大于单个/两个事件；
 - 同一份固件烧到两块板，角色用 `AT+ROLE=0|1` 在运行时切换，默认是 Responder；
 - 可选 `Write Request + ATT Response` 模式（`AT+PING=...,1`），用于对比 ATT 层 ACK 时延。
 
@@ -38,9 +39,11 @@ BLE 的收发由 **连接事件（Connection Event）** 驱动，RTT 会被连�
 
 - 主机的写命令落在下一个连接事件；
 - 从机的 GATT 回调在事件结束后才把 Notify 入队，通常到 **下一个** 连接事件才发出；
-- 因此 RTT 通常落在 **[CI, 2×CI]** 区间，取决于写命令相对于连接事件的相位。
+- **事件级**的最小往返大约是 [CI, 2×CI]，取决于写命令相对于连接事件的相位；
+- **应用层实测**（从 `t0` 到主机 `dataNotify` 回调的 `t1`）还要经过 GATT/L2CAP/
+  主机 GAP 的任务跳转，双角色栈上通常约 **3~4×CI**，不要把它当成空中时延。
 
-所以统计应看 **分布和百分位**，而不是只看平均值。理论上的事件调度下限（8 字节、Notify 模式）：
+所以统计应看 **分布和百分位**，而不是只看平均值。事件级理论下限（8 字节、Notify 模式）：
 
 | CI | 理论下限（接近 CI） |
 |----|---------------------|
@@ -75,12 +78,12 @@ UV4.exe -b ble_ping.uvprojx -j0 -o build.log
 
 | 项目 | 数值 |
 |------|------|
-| Code | 112,744 B |
+| Code | 112,748 B |
 | RO-data | 3,388 B |
 | RW-data + ZI-data | 27,548 B |
 | Flash 镜像（Total ROM） | 116,608 B |
 | `ER_IROM1`（SRAM 代码区） | 0xE500 / 0xE7C8，余 696 B |
-| `ER_ROM_XIP` | 0x14430 / 0x1C000 |
+| `ER_ROM_XIP` | 0x14434 / 0x1C000 |
 
 > `ping_app.o` / `ping_at.o` / `ping_link.o` 已放入 `ER_ROM_XIP`，因为 `ER_IROM1`
 > 在 multiconn 基线上已接近满。原始 RTT 样本环为 128 条（覆盖默认 100 次 ping），
@@ -110,7 +113,8 @@ UV4.exe -b ble_ping.uvprojx -j0 -o build.log
 | AI-Thinker BLE UART | `55535343-FE7D-4AE5-8FA9-9FAFD205E455` | Char1 `49535343-8841-43F4-A8D4-ECBE34729BB3`：Write / WriteWithoutResp（主机 → 从机）<br>Char2 `49535343-1E4D-4BD9-BA61-23C647249616`：Read / Notify（从机 → 主机） |
 
 主机在 SDP 后自动写 Char2 的 CCCD（`01 00`）使能通知，然后开始 ping。
-从机的回显就在 `uartService_WriteAttrCB()` 里完成。
+从机的回显由 `uartService_WriteAttrCB()` 的 RX 回调进入
+`ping_app_on_ble_rx()`，在其中调用 `UartService_SendNotify()` 完成。
 
 ---
 
@@ -155,7 +159,7 @@ AT 串口 1 Mbaud，CR/LF 结尾，命令名大小写不敏感。
 | 命令 | 说明 |
 |------|------|
 | `AT+CONNINT` | 查询当前连接间隔：`+CONNINT:CUR=<units>,US=<us>,LAT=<n>`；`units` 为 1.25 ms 单位，`US` 是精确微秒 |
-| `AT+CONNINT=<units>` | 请求连接间隔，单位 1.25 ms（6 = 7.5 ms，12 = 15 ms，24 = 30 ms）。**Pinger 必须在连接前设置**：多角色主机不支持运行时更新；已连接时只提交一次 HCI 更新（`+CONNINT:UPDATE,...,RC=0`），实际不会生效，需 `AT+ROLE=0` → `AT+ROLE=1` 重连。Responder 已连接时返回 `central_only` |
+| `AT+CONNINT=<units>` | 请求连接间隔，单位 1.25 ms（6 = 7.5 ms，12 = 15 ms，24 = 30 ms）。**Pinger 必须在连接前设置**：多角色主机的运行时更新不可靠；已连接时会提交一次 HCI 更新（`+CONNINT:UPDATE,...,RC=0` 仅表示命令被接受），不保证生效；建议 `AT+ROLE=0` → `AT+ROLE=1` 重连并在连接前设置。Responder 已连接时返回 `central_only` |
 | `AT+PHY` | 查询实际 PHY：`+PHY:CUR=<1|2|4|5>,TX=,RX=,FMT=` |
 | `AT+PHY=1\|2\|4\|5` | 1M / 2M / Coded S=8（125K）/ Coded S=2（500K） |
 | `AT+DLEN` | 查询 DLE：`+DLEN:LOCAL_TX=,LOCAL_RX=,PEER_TX=,PEER_RX=` |
@@ -166,11 +170,11 @@ AT 串口 1 Mbaud，CR/LF 结尾，命令名大小写不敏感。
 ```
 +PING:ROLE=1,RUN=0,RDY=1,CI=6,LAT=0,PHY=1/1,FMT=1,LEN=8,MODE=0
 +PING:TX=100,RX=100,LOST=0,DUP=0,ERR=0,RSSI=-52
-+PING:RTT:MIN=7620,AVG=11430,MAX=15002,P50=11250,P95=14900,P99=15000,JIT=210
++PING:RTT:MIN=27648,AVG=30843,MAX=43914,P50=28750,P95=36750,P99=43250,JIT=3520
 ```
 
 - `CI` 单位 1.25 ms；`PHY`/`FMT` 是控制器实际值；
-- 第三行 RTT 单位 **微秒**；
+- 第三行 RTT 单位 **微秒**（示例为 7.5 ms CI、137 ms 间隔的实测值）；
 - `JIT` 是相邻样本绝对差的平均值。
 
 ---
@@ -218,8 +222,8 @@ AT+PING=100,137,8
 
 > **CI 必须在连接前设置**。multiconn 双角色主机的运行时参数更新不被支持
 >（`multi.c` 注释：“for multi-role as master not support parameter update”），
-> 连接后再发 `AT+CONNINT` 只会看到 `+CONNINT:UPDATE,...,RC=0`，实际 CI 不变。
-> 修改后请用 `AT+ROLE=0` → `AT+ROLE=1` 强制重连。
+> 连接后再发 `AT+CONNINT` 会提交 HCI 更新并打印 `+CONNINT:UPDATE,...,RC=0`，
+> 但多角色主机不保证运行时生效；可靠做法是 `AT+ROLE=0` → `AT+ROLE=1` 重连后再测。
 >
 > 本示例在 `MultiScheduleInitating()` 里清掉 `g_ll_conn_ctx.connInterval`，
 > 让 `GAPMultiRole_EstablishLink()` 使用 GAP 建链参数；否则该函数会把控制器

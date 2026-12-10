@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ble_ping（BLE 时延测试） | ble_ping (BLE Latency)</title>
+  <link rel="stylesheet" href="../../../docs/assets/doc.css" />
+  <script>try{if(localStorage.getItem('pb03_doc_theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <span data-lang="zh">PHY62XX SDK 文档</span>
+      <span data-lang="en">PHY62XX SDK Docs</span>
+      <span class="badge">PB-03 / PHY6222</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-switch">
+        <button class="pill-btn active" onclick="setLang('zh')">中文</button>
+        <button class="pill-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle Theme">◐</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group"><div class="nav-group-title"><span data-lang="zh">入门与总览</span><span data-lang="en">Getting Started</span></div>
+<a class="nav-item" href="../../../README.html"><span data-lang="zh">SDK 总览</span><span data-lang="en">SDK Overview</span></a>
+<a class="nav-item" href="../../../docs/PB-03F模组烧录指引.html"><span data-lang="zh">PB-03F 模组烧录指引</span><span data-lang="en">PB-03F Flashing Guide</span></a>
+</div>
+<div class="nav-group"><div class="nav-group-title"><span data-lang="zh">示例工程</span><span data-lang="en">Examples</span></div>
+<a class="nav-item" href="../README.html"><span data-lang="zh">AI-Thinker 示例总览</span><span data-lang="en">AI-Thinker Examples</span></a>
+<a class="nav-item" href="../multiconn/README.html"><span data-lang="zh">multiconn（主从一体）</span><span data-lang="en">multiconn (Dual-Role)</span></a>
+<a class="nav-item" href="../low_power_adv/README.html"><span data-lang="zh">low_power_adv（低功耗广播）</span><span data-lang="en">low_power_adv (Low-Power Adv)</span></a>
+<a class="nav-item" href="../periph_uart_tput/README.html"><span data-lang="zh">periph_uart_tput（UART 吞吐）</span><span data-lang="en">periph_uart_tput (UART Throughput)</span></a>
+<a class="nav-item" href="../periph_spi_bridge/README.html"><span data-lang="zh">periph_spi_bridge（SPI 从机透传）</span><span data-lang="en">periph_spi_bridge (SPI Slave Bridge)</span></a>
+<a class="nav-item" href="../spi_master_test/README.html"><span data-lang="zh">spi_master_test（SPI 主机测试）</span><span data-lang="en">spi_master_test (SPI Master)</span></a>
+<a class="nav-item active" href="../ble_ping/README.html"><span data-lang="zh">ble_ping（BLE 时延测试）</span><span data-lang="en">ble_ping (BLE Latency)</span></a>
+<a class="nav-item" href="../slb_ota/README.html"><span data-lang="zh">slb_ota（BLE OTA）</span><span data-lang="en">slb_ota (BLE OTA)</span></a>
+<a class="nav-item" href="../slboot/README.html"><span data-lang="zh">slboot（Bootloader）</span><span data-lang="en">slboot (Bootloader)</span></a>
+</div>
+    </aside>
+
+    <main class="content-wrap">
+      <article class="doc-article">
+        <div data-lang="zh" id="doc-zh">
+<div class="hero">
+  <div class="hero-kicker">BLE 应用层 RTT · 两块 PB-03 · AT 可调 CI / PHY / DLE</div>
+  <h1 id="zh-h-1">ble_ping —— 主机 ↔ 从机往返时延测试</h1>
+  <p class="hero-sub">两块 PB-03 烧同一份固件：一块做 Responder（广播 + GATT 写回调回显），一块用 <code>AT+ROLE=1</code> 切成 Pinger（扫描 + 连接 + 往返计时）。语义类似 TCP ping，统计 min/avg/max/P50/P95/P99、抖动与丢包。</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">角色</span><span class="meta-v">双板 · Responder / Pinger</span></div>
+    <div class="meta-item"><span class="meta-k">AT UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
+    <div class="meta-item"><span class="meta-k">时间戳</span><span class="meta-v">RTC · 30.5 µs</span></div>
+    <div class="meta-item"><span class="meta-k">链路参数</span><span class="meta-v">CI / PHY / DLE</span></div>
+    <div class="meta-item"><span class="meta-k">实测</span><span class="meta-v">7.5 ms CI ≈ 27~31 ms</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+
+<h2 id="zh-h-2">一、拓扑与协议</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Pinger（Central / 主机）                       Responder（Peripheral / 从机）
+  t0 ── WriteNoRsp {magic, seq, flags, ...} ──►
+                                                GATT 写回调立即 Notify（原样回显）
+  t1 ◄──────────────────────────────────────────
+  RTT = t1 - t0（同一块板计时，无需两端时钟同步）</code></pre></div>
+<ul>
+  <li>同一固件烧两块板；<code>AT+ROLE=0</code>（默认）= Responder，<code>AT+ROLE=1</code> = Pinger；</li>
+  <li>Pinger 按广播名称 <code>AI-PING</code> 扫描、连接，自动完成 MTU/DLE/SDP 和 CCCD；</li>
+  <li>默认 <code>WriteNoRsp + Notify</code>；<code>AT+PING=...,1</code> 可切到 <code>Write Request + ATT Response</code> 对照；</li>
+  <li>可选 <code>AT+PINGDUMP</code> 输出原始样本：<code>+PINGRTT,idx,seq,us,rssi</code>。</li>
+</ul>
+
+<h2 id="zh-h-3">二、测量要点</h2>
+<ul>
+  <li><strong>事件级</strong>最小往返约 <code>[CI, 2×CI]</code>；<strong>应用层</strong>从 t0 到主机回调还要跨 GATT/L2CAP/GAP 任务，双角色栈实测约 <strong>3~4×CI</strong>；</li>
+  <li>控制器内部 <code>curParam.connInterval</code> 是 625 µs 单位；AT/GAP 用 1.25 ms 单位。固件已做换算，<code>AT+CONNINT</code> 同时输出精确的 <code>US</code>；</li>
+  <li>CI 必须在<strong>连接前</strong>设置（多角色主机运行时更新不可靠），设置后用 <code>AT+ROLE=0 → AT+ROLE=1</code> 重连；</li>
+  <li>测量期间保持 <code>PWR_MODE_NO_SLEEP</code>、Slave Latency=0；不要在 notify 回调里 <code>LOG</code>。</li>
+</ul>
+<div class="callout callout-warn">应用层 RTT 不等于空中时延；做不同 CI/PHY/负载的<strong>相对比较</strong>最可靠。绝对空中时延需要抓包或 GPIO + 逻辑分析仪。</div>
+
+<h2 id="zh-h-4">三、AT 命令（UART1，CR/LF 结尾）</h2>
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>AT+ROLE</code> / <code>AT+ROLE=0|1</code></td><td>查询 / 切换 Responder、Pinger</td></tr>
+<tr><td><code>AT+PING[=&lt;count&gt;[,&lt;intv_ms&gt;[,&lt;len&gt;[,&lt;mode&gt;]]]]</code></td><td>开始测试；<code>count=0</code> 表示一直测到 STOP；默认 <code>100,200,8,0</code></td></tr>
+<tr><td><code>AT+PINGSTOP</code></td><td>停止当前测试</td></tr>
+<tr><td><code>AT+PINGSTAT</code> / <code>=0</code></td><td>三行统计 / 清空统计与样本</td></tr>
+<tr><td><code>AT+PINGDUMP</code></td><td>流式输出原始 RTT 样本（最多 128 条）</td></tr>
+<tr><td><code>AT+CONNINT</code> / <code>=&lt;units&gt;</code></td><td>查询 / 设置连接间隔，单位 1.25 ms（6 = 7.5 ms）</td></tr>
+<tr><td><code>AT+PHY</code> / <code>=1|2|4|5</code></td><td>1M / 2M / Coded S8（125K）/ Coded S2（500K）</td></tr>
+<tr><td><code>AT+DLEN</code> / <code>=&lt;27..251&gt;</code></td><td>查询 / 请求 DLE</td></tr>
+<tr><td><code>AT+RSSI</code></td><td>最近一次回包的 RSSI</td></tr>
+</tbody></table></div>
+
+<h2 id="zh-h-5">四、实测数据（8 字节，零丢包）</h2>
+<div class="table-wrap"><table><thead><tr><th>条件</th><th>min</th><th>avg</th><th>P50</th><th>P95</th><th>max</th></tr></thead><tbody>
+<tr><td>7.5 ms CI，200 ms 间隔（100 次）</td><td>25.1 ms</td><td>27.3 ms</td><td>25.75 ms</td><td>33.75 ms</td><td>48.2 ms</td></tr>
+<tr><td>7.5 ms CI，137 ms 间隔（100 次）</td><td>27.6 ms</td><td>30.8 ms</td><td>28.75 ms</td><td>36.75 ms</td><td>43.9 ms</td></tr>
+<tr><td>30 ms CI，137 ms 间隔（50 次）</td><td>102.6 ms</td><td>112.5 ms</td><td>103.75 ms</td><td>134.25 ms</td><td>163.2 ms</td></tr>
+</tbody></table></div>
+<div class="callout callout-info">两组 avg 拟合：<code>RTT ≈ 3.6 × CI + 4 ms</code>，说明应用层路径约占 3~4 个连接事件；RTT 随 CI 近似线性增长。</div>
+
+<h2 id="zh-h-6">五、构建与资源</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
+ble_ping.uvprojx  →  Objects/ble_ping.hex  （同一镜像烧两块板）</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
+<tr><td>Code / RO-data</td><td>112,748 / 3,388 B</td></tr>
+<tr><td>RW + ZI</td><td>27,548 B</td></tr>
+<tr><td>Flash 镜像</td><td>116,608 B</td></tr>
+<tr><td><code>ER_IROM1</code></td><td>0xE510 / 0xE7C8（余 696 B）</td></tr>
+<tr><td><code>ER_ROM_XIP</code></td><td>0x14434 / 0x1C000</td></tr>
+</tbody></table></div>
+
+<h2 id="zh-h-7">六、完整文档</h2>
+<p>测试步骤、AT 细节、相位/单位说明和已知限制见 <a href="README.zh-CN.md">README.zh-CN.md</a>；英文版见 <a href="README.md">README.md</a>。</p>
+
+        </div>
+        <div data-lang="en" id="doc-en">
+<div class="hero">
+  <div class="hero-kicker">BLE application-level RTT · two PB-03 boards · AT-tuned CI / PHY / DLE</div>
+  <h1 id="en-h-1">ble_ping — central ↔ peripheral round-trip latency</h1>
+  <p class="hero-sub">The same firmware runs on two boards: one is the Responder (advertises and echoes in the GATT write callback), the other is switched to Pinger with <code>AT+ROLE=1</code> (scan, connect, measure RTT). Reports min/avg/max/P50/P95/P99, jitter and loss.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="meta-k">Role</span><span class="meta-v">Two boards · Responder / Pinger</span></div>
+    <div class="meta-item"><span class="meta-k">AT UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
+    <div class="meta-item"><span class="meta-k">Timestamp</span><span class="meta-v">RTC · 30.5 µs</span></div>
+    <div class="meta-item"><span class="meta-k">Link tuning</span><span class="meta-v">CI / PHY / DLE</span></div>
+    <div class="meta-item"><span class="meta-k">Measured</span><span class="meta-v">7.5 ms CI ≈ 27–31 ms</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5</span></div>
+  </div>
+</div>
+
+<h2 id="en-h-2">Topology and protocol</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Pinger (Central)                                Responder (Peripheral)
+  t0 ── WriteNoRsp {magic, seq, flags, ...} ──►
+                                                Notify(same bytes) from the
+                                                GATT write callback
+  t1 ◄──────────────────────────────────────────
+  RTT = t1 - t0 (both timestamps on the pinger)</code></pre></div>
+
+<h2 id="en-h-3">Measurement notes</h2>
+<ul>
+  <li><strong>Event-level</strong> minimum is roughly <code>[CI, 2×CI]</code>; the <strong>application-level</strong> path crosses GATT/L2CAP/GAP task hops and measures about <strong>3–4×CI</strong> on this dual-role stack.</li>
+  <li>The controller's raw <code>curParam.connInterval</code> is in 625 µs units; AT/GAP use 1.25 ms. The firmware converts and also reports exact <code>US</code>.</li>
+  <li>Set CI <strong>before connecting</strong>; run-time updates are unreliable on the multi-role central. Reconnect with <code>AT+ROLE=0 → AT+ROLE=1</code>.</li>
+  <li>Keep <code>PWR_MODE_NO_SLEEP</code> and slave latency 0; do not log inside the notify callback.</li>
+</ul>
+
+<h2 id="en-h-4">Measured data (8-byte payload, zero loss)</h2>
+<div class="table-wrap"><table><thead><tr><th>Condition</th><th>min</th><th>avg</th><th>P50</th><th>P95</th><th>max</th></tr></thead><tbody>
+<tr><td>7.5 ms CI, 200 ms interval (100 pings)</td><td>25.1 ms</td><td>27.3 ms</td><td>25.75 ms</td><td>33.75 ms</td><td>48.2 ms</td></tr>
+<tr><td>7.5 ms CI, 137 ms interval (100 pings)</td><td>27.6 ms</td><td>30.8 ms</td><td>28.75 ms</td><td>36.75 ms</td><td>43.9 ms</td></tr>
+<tr><td>30 ms CI, 137 ms interval (50 pings)</td><td>102.6 ms</td><td>112.5 ms</td><td>103.75 ms</td><td>134.25 ms</td><td>163.2 ms</td></tr>
+</tbody></table></div>
+<div class="callout callout-info">Fitting the averages gives <code>RTT ≈ 3.6 × CI + 4 ms</code>: the application path spans about 3–4 connection events and scales linearly with CI.</div>
+
+<h2 id="en-h-5">Build</h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
+ble_ping.uvprojx  →  Objects/ble_ping.hex  (same image on both boards)</code></pre></div>
+
+<h2 id="en-h-6">Full documentation</h2>
+<p>Test procedure, AT details, unit/phase notes and limitations: <a href="README.md">README.md</a>; Chinese: <a href="README.zh-CN.md">README.zh-CN.md</a>.</p>
+
+        </div>
+      </article>
+    </main>
+
+    <aside class="toc">
+      <div class="toc-title">
+        <span data-lang="zh">本页目录</span>
+        <span data-lang="en">On this page</span>
+      </div>
+      <div id="toc-links"></div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+  <script src="../../../docs/assets/doc.js"></script>
+</body>
+</html>

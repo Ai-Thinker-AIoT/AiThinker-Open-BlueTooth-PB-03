@@ -37,6 +37,7 @@
 │       ├── periph_uart_tput/  # BLE-UART 吞吐示例（1 Mbaud UART DMA）
 │       ├── periph_spi_bridge/ # BLE-SPI 从机透传（P32 READY、4 KB 环）
 │       ├── spi_master_test/   # periph_spi_bridge 的 SPI 主机测试固件
+│       ├── ble_ping/      # BLE 应用层往返时延（ping）测试，两块 PB-03
 │       ├── slb_ota/       # SLB OTA 应用示例（配合 slboot 使用）
 │       └── slboot/        # SLB OTA bootloader
 ├── scripts/               # 仓库维护脚本
@@ -61,6 +62,7 @@
 | **periph_uart_tput** | `example/ai-thinker-demo/periph_uart_tput` | 单从机双向 BLE-UART 吞吐示例：1 Mbaud UART TX DMA、BLE UART 服务、AT 命令、5/5、实测约 81 kB/s 零丢包；无 OTA/FS | [README](example/ai-thinker-demo/periph_uart_tput/README.zh-CN.md) |
 | **periph_spi_bridge** | `example/ai-thinker-demo/periph_spi_bridge` | BLE ↔ SPI 从机透传：248 字节帧、P32 READY、4 KB 环、DMA RX ISR 解析 + 应用 re-arm、明文 8/8、4 MHz 主机；实测下行约 100 kB/s；4 MHz MISO 约 8% 错帧限制 | [README](example/ai-thinker-demo/periph_spi_bridge/README.zh-CN.md) |
 | **spi_master_test** | `example/ai-thinker-demo/spi_master_test` | `periph_spi_bridge` 的 SPI0 主机测试固件：4 MHz、P32 READY 输入、默认仅下行、第二块 PB-03 | [README](example/ai-thinker-demo/spi_master_test/README.zh-CN.md) |
+| **ble_ping** | `example/ai-thinker-demo/ble_ping` | 两块 PB-03 的 BLE 应用层往返时延（ping）测试：`AT+ROLE` 切换 Responder/Pinger，统计 min/avg/max/百分位/抖动/丢包；AT 调节 CI、PHY（1M/2M/Coded）、DLE 和负载；明文、no sleep | [README](example/ai-thinker-demo/ble_ping/README.zh-CN.md) |
 | **slb_ota** | `example/ai-thinker-demo/slb_ota` | 基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 PPSP 服务接收固件 | [README](example/ai-thinker-demo/slb_ota/README.zh-CN.md) |
 | **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader，检查交换区并搬移/跳转新固件 | [README](example/ai-thinker-demo/slboot/README.zh-CN.md) |
 
@@ -86,6 +88,7 @@
    | periph_uart_tput | `example/ai-thinker-demo/periph_uart_tput/periph_uart_tput.uvprojx` |
    | periph_spi_bridge | `example/ai-thinker-demo/periph_spi_bridge/periph_spi_bridge.uvprojx` |
    | spi_master_test | `example/ai-thinker-demo/spi_master_test/spi_master_test.uvprojx` |
+   | ble_ping | `example/ai-thinker-demo/ble_ping/ble_ping.uvprojx` |
    | slb_ota | `example/ai-thinker-demo/slb_ota/slb_ota.uvprojx` |
    | slboot | `example/ai-thinker-demo/slboot/slboot.uvprojx` |
 
