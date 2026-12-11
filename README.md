@@ -52,7 +52,7 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 
 > **Convention**: `components/`, `lib/`, `misc/`, `_bld_script/` and the upstream directories under `example/` are treated as **read-only**
 > (only leftover upstream build artifacts and archives were cleaned up).
-> AI-Thinker code lives only in `example/ai-thinker-demo/`, so the tree can be diffed against upstream and upgraded smoothly.
+> AI-Thinker code lives only in `example/ai-thinker-demo/` plus the shared Linux GCC build framework (`tools/gcc_build/` and root `Makefile`), so the tree can be diffed against upstream and upgraded smoothly.
 
 ---
 

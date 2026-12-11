@@ -10,7 +10,7 @@
 |------------|----------------------------------------------------------|
 | 适用 SDK   | PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）       |
 | 示例目录   | `example/ai-thinker-demo/slb_ota`                        |
-| 工程文件   | `slb_ota.uvprojx`（Keil MDK5）<br>`gcc/Makefile`（GCC） |
+| 工程文件   | `slb_ota.uvprojx`（Keil MDK5）<br>`Makefile`（Linux GCC，推荐；原厂遗留 `gcc/` 仅作参考） |
 | 配套示例   | [`../slboot`](../slboot/README.zh-CN.md)（SLB bootloader）       |
 
 ---
@@ -58,7 +58,7 @@
 - **设备名模板**：`BUMBLE- -XXXXXXXX`，其中 `XXXXXXXX` 在 `GAPROLE_STARTED` 时由本机 MAC 的后 4 字节填充（`simpleBLEPeripheral.c` 中初值为 `"BUMBLE- -FFFFFF "`，从下标 9 覆盖 8 字节）；
 - **广播包（`advertData`）**：沿用原厂 Apple iBeacon 广播包，设备名放在扫描响应 `scanRspData` 中；
 - **广播间隔**：`advInt = 800`（单位 625µs，精确为 **500ms**），在 `GAPROLE_STARTED` 后由 `SBP_RESET_ADV_EVT` 使能；
-- **低功耗（Keil 工程）**：`CFG_SLEEP_MODE=PWR_MODE_SLEEP`（注：GCC 构建默认继承 `components/gcc/components.cflags` 中的 `PWR_MODE_NO_SLEEP`）；
+- **低功耗**：`CFG_SLEEP_MODE=PWR_MODE_SLEEP`（Keil 工程与本目录 `Makefile` 默认均开启 `SLEEP=1`，可按需 `make SLEEP=0` 关闭）；
 - **硬件 / 串口 / 看门狗 / DTM**：
   - 调试日志串口：**UART0（`P09` = TX，`P10` = RX，波特率 `115200 8N1`）**，`DEBUG_INFO=1`；
   - 看门狗：`main.c` 中使能了 2 秒看门狗 `watchdog_config(WDG_2S)`；
@@ -87,12 +87,12 @@
 | `0x11002000`–`0x11002FFF` | `4 KB` | `OTAF_1st_BOOTINFO_ADDR` | 一级引导信息 |
 | `0x11003000`–`0x11003FFF` | `4 KB` | `OTAF_2nd_BOOTINFO_ADDR` | 二级引导信息 / 应用分区表（`0x11003FF0` 为 FastBoot 魔数） |
 | `0x11011000`–`0x1101FFFF` | `60 KB` | `OTAF_APP_BANK_0_ADDR` | 应用 SRAM 分区存储区 |
-| `0x11020000`–... | `128 KB`（Keil）/ `180 KB`（GCC） | 应用 XIP 区 | 应用 XIP 代码段（`ER_ROM_XIP` / `flash`） |
+| `0x11020000`–`0x1103FFFF` | `128 KB` | 应用 XIP 区 | 应用 XIP 代码段（`ER_ROM_XIP`，Keil 与 Linux GCC 一致） |
 | `0x11055000`–`0x1107FFFF` | `172 KB`（`0x2B000`） | `SLB_EXCH_AREA_BASE` | PPSP OTA Flash 交换区（`PPSP_IMPL_CFGS_PROG_ADDR_BGNS`） |
 
-### 4.3 GCC 链接脚本差异（`gcc/sbp.ld`）
+### 4.3 Linux GCC 内存布局
 
-`gcc/sbp.ld` 定义 `flash (ORIGIN=0x11020000, LENGTH=180K)` 与 `sram (ORIGIN=0x1fff1880, LENGTH=59264)`，且向量表位于 Flash XIP 而非 Keil `scatter_load.sct` 中的 SRAM `0x1FFF1838`。
+本目录推荐使用的 `Makefile` 基于 `tools/gcc_build/linker/phy6222_app.ld.S`，与 `scatter_load.sct` 1:1 对齐（向量表 `0x1FFF1838`、`ER_IROM2` `0x1FFFC000`、128 KB `ER_ROM_XIP` `0x11020000`）。原厂遗留的 `gcc/sbp.ld`（仅作参考）采用旧的 180 KB Flash / `0x1FFF1880` SRAM 布局。
 
 > 升级前请确认目标芯片容量、应用起始地址与 [`../slboot`](../slboot/README.zh-CN.md) 的布局完全一致；三者中任意一项
 > 不匹配，都会导致 slboot 搬移或跳转失败。
@@ -110,19 +110,22 @@
 - `bin/slb_ota.hex`（`fromelf --i32combined` 生成；注意 `fromelf.exe` **不会自动创建**缺失的 `bin/` 目录，若全新克隆仓库后无该目录，请先手动新建 `bin/` 再编译）
 - `slb_ota.asm`（`fromelf` 生成的反汇编文件，位于工程根目录）
 
-### GCC
+### Linux GCC（`arm-none-eabi-gcc`）
+
+基于仓库共享的 `tools/gcc_build/` 框架（与 `slb_ota.uvprojx` / `scatter_load.sct` 1:1 对齐，默认开启 `PHY_OTA_ENABLE` 与 `CFG_SLEEP_MODE=PWR_MODE_SLEEP`）：
 
 ```bash
-cd gcc
-make -j
+cd example/ai-thinker-demo/slb_ota
+make -j                   # 或在仓库根目录执行：make DEMO=slb_ota -j
 ```
 
-输出 `gcc/output/sbp.elf`、`sbp.bin`、`sbp.ihex`、`sbp.asm` 及 `gcc/build.map`。
+输出至 `build/`（已被 `.gitignore` 忽略）：
 
-> **注意（Keil 与 GCC 宏配置差异）**：当前 `gcc/Makefile` 定义的是 `-DPHY_SLB_OTA_ENABLE=1`，
-> 未定义 `-DPHY_OTA_ENABLE`，而 `source/simpleBLEPeripheral.c` 中 PPSP 服务注册受 `#ifdef PHY_OTA_ENABLE`
-> 控制；此外 `components/gcc/components.cflags` 默认使用 `PWR_MODE_NO_SLEEP`。如需用 GCC 构建完整
-> PPSP OTA 示例，请补充 `-DPHY_OTA_ENABLE`（并按需调整 `CFG_SLEEP_MODE`），或优先使用 Keil 工程。
+- `build/slb_ota.elf`、`build/slb_ota.map`
+- `build/slb_ota.hex`（Keil 规范多段 Intel HEX）
+- `build/slb_ota.hex16`、`build/slb_ota_merged.hexf`
+
+> 原厂遗留的 `gcc/Makefile` 仅保留作参考，请优先使用本目录根目录的 `Makefile`。
 
 ---
 
@@ -152,7 +155,8 @@ slb_ota/
 │   ├── sbpProfile_ota.c/.h        # SimpleProfile（0xFFF0，实际启用 CHAR4~CHAR7）
 │   └── OSAL_SimpleBLEPeripheral.c # OSAL 任务表
 ├── slb_ota.uvprojx            # Keil 工程
-├── gcc/                       # GCC 构建（Makefile、sbp.ld、output/sbp.ihex）
+├── Makefile                   # Linux GCC 构建（推荐，基于 tools/gcc_build/）
+├── gcc/                       # 原厂遗留 GCC 脚本（仅作参考）
 ├── scatter_load.sct           # 内存布局
 ├── ram.ini / ram_xip.ini      # 调试初始化脚本
 ├── readme.txt                 # 原厂空文件占位（保留）

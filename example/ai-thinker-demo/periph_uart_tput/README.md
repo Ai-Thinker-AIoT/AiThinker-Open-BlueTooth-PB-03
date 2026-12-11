@@ -17,7 +17,7 @@ Differences from `example/ai-thinker-demo/multiconn`:
 
 ## 1. Project and build
 
-- Project: `periph_uart_tput.uvprojx` (Keil MDK5 / ARMCC V5.06)
+- Project: `periph_uart_tput.uvprojx` (Keil MDK5 / ARMCC V5.06) or `Makefile` (Linux GCC: `make -j` → `build/periph_uart_tput.hex`, or from repo root `make DEMO=periph_uart_tput -j`)
 - Key defines: `MAX_NUM_LL_CONN=1`, `MTU_SIZE=247`, `HOST_CONFIG=4`,
   `CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP`, `DEF_GAPBOND_MGR_ENABLE=0`, `USE_FS=0`
 - All new sources live in `source/user_define/`; no SDK source under

@@ -16,7 +16,7 @@
 
 ## 1. 工程与构建
 
-- 工程：`periph_uart_tput.uvprojx`（Keil MDK5 / ARMCC V5.06）
+- 工程：`periph_uart_tput.uvprojx`（Keil MDK5 / ARMCC V5.06）或 `Makefile`（Linux GCC：`make -j` → `build/periph_uart_tput.hex`，根目录可执行 `make DEMO=periph_uart_tput -j`）
 - 主要编译宏：`MAX_NUM_LL_CONN=1`、`MTU_SIZE=247`、`HOST_CONFIG=4`、
   `CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP`、`DEF_GAPBOND_MGR_ENABLE=0`、`USE_FS=0`
 - 新增源文件全部在 `source/user_define/`，未修改 `components/` 下 SDK 源码。

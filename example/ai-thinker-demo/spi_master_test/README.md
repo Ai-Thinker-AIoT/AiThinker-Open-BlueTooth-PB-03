@@ -207,6 +207,6 @@ fine).
 
 ## 6. Build
 
-- Project: `spi_master_test.uvprojx` (Keil MDK5 / ARMCC V5.06)
+- Project: `spi_master_test.uvprojx` (Keil MDK5 / ARMCC V5.06) or `Makefile` (Linux GCC: `make -j` → `build/spi_master_test.hex`, or from repo root `make DEMO=spi_master_test -j`)
 - Derived from the SDK `example/peripheral/dmac` SPI master project;
 - Build: **0 Error(s), 0 Warning(s)**.

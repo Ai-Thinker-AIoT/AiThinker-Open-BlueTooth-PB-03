@@ -10,9 +10,9 @@
 |------------|----------------------------------------------------------|
 | 适用 SDK   | PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）       |
 | 示例目录   | `example/ai-thinker-demo/low_power_adv`                  |
-| 工程文件   | `low_power_adv/low_power_adv.uvprojx`（Keil MDK5）       |
+| 工程文件   | `low_power_adv/low_power_adv.uvprojx`（Keil MDK5）<br>`low_power_adv/Makefile`（Linux GCC） |
 | 基础例程   | `example/ble_peripheral/simpleBlePeripheral`             |
-| 构建方式   | **仅 Keil MDK5**（不提供 GCC Makefile）                   |
+| 构建方式   | Keil MDK5 + Linux GCC（`arm-none-eabi-gcc`，已实板验证 OTA） |
 
 ---
 
@@ -215,7 +215,20 @@ low_power_release_peripheral(was_on);           /* 用完恢复原来的低功�
 | `MAX_NUM_LL_CONN` | `1` | 单连接 |
 | `MTU_SIZE` | `247` | 最大 ATT MTU |
 
-> **本示例不提供 GCC Makefile**，请使用 Keil 构建。
+### Linux GCC（`arm-none-eabi-gcc`）
+
+基于仓库共享的 `tools/gcc_build/` 模块化构建框架（与 `low_power_adv.uvprojx` 和 `scatter_load.sct` 1:1 对齐）：
+
+```bash
+cd example/ai-thinker-demo/low_power_adv
+make -j                   # 或在仓库根目录执行：make DEMO=low_power_adv -j
+```
+
+构建产物（输出至 `build/`，已被 `.gitignore` 忽略）：
+
+- `build/low_power_adv.hex`：Keil 规范多段 Intel HEX
+- `build/low_power_adv.hex16`：≤16 KB 分块的原厂 PhyPlus BLE OTA 升级包
+- `build/low_power_adv_merged.hexf`：含 `PB-03_v315_otaboot.hex` 的整包单文件烧录镜像（已实板验证 OTA 通过）
 
 ---
 

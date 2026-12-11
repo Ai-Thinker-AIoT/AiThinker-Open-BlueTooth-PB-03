@@ -10,9 +10,9 @@
 |------|-------------|
 | SDK | PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module) |
 | Directory | `example/ai-thinker-demo/low_power_adv` |
-| Project | `low_power_adv/low_power_adv.uvprojx` (Keil MDK5) |
+| Project | `low_power_adv/low_power_adv.uvprojx` (Keil MDK5)<br>`low_power_adv/Makefile` (Linux GCC) |
 | Base example | `example/ble_peripheral/simpleBlePeripheral` |
-| Build | **Keil MDK5 only** (no GCC Makefile) |
+| Build | Keil MDK5 + Linux GCC (`arm-none-eabi-gcc`, OTA verified on PB-03) |
 
 ---
 
@@ -228,7 +228,20 @@ Key defines:
 | `MAX_NUM_LL_CONN` | `1` | Single connection |
 | `MTU_SIZE` | `247` | Maximum ATT MTU |
 
-> **No GCC Makefile is provided** for this demo; build with Keil.
+### Linux GCC (`arm-none-eabi-gcc`)
+
+Built on the shared modular framework in `tools/gcc_build/` (1:1 aligned with `low_power_adv.uvprojx` and `scatter_load.sct`):
+
+```bash
+cd example/ai-thinker-demo/low_power_adv
+make -j                   # or from repo root: make DEMO=low_power_adv -j
+```
+
+Build outputs (under `build/`, ignored by `.gitignore`):
+
+- `build/low_power_adv.hex`: Keil-compatible multi-segment Intel HEX
+- `build/low_power_adv.hex16`: ≤16 KB chunked PhyPlus BLE OTA upgrade package
+- `build/low_power_adv_merged.hexf`: single-file PhyPlusKit image merging `PB-03_v315_otaboot.hex` + App (verified on PB-03 hardware)
 
 ---
 

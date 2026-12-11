@@ -56,7 +56,7 @@
     <div class="meta-item"><span class="meta-k">时间戳</span><span class="meta-v">RTC · 30.5 µs</span></div>
     <div class="meta-item"><span class="meta-k">链路参数</span><span class="meta-v">CI / PHY / DLE</span></div>
     <div class="meta-item"><span class="meta-k">实测</span><span class="meta-v">7.5 ms CI ≈ 27~31 ms</span></div>
-    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
 
@@ -104,8 +104,11 @@
 <div class="callout callout-info">两组 avg 拟合：<code>RTT ≈ 3.6 × CI + 4 ms</code>，说明应用层路径约占 3~4 个连接事件；RTT 随 CI 近似线性增长。</div>
 
 <h2 id="zh-h-6">五、构建与资源</h2>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
-ble_ping.uvprojx  →  Objects/ble_ping.hex  （同一镜像烧两块板）</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code># Keil MDK5 / ARMCC V5.06
+ble_ping.uvprojx  →  Objects/ble_ping.hex  （同一镜像烧两块板）
+
+# Linux GCC（arm-none-eabi-gcc）
+make -j           →  build/ble_ping.hex    （根目录：make DEMO=ble_ping -j）</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
 <tr><td>Code / RO-data</td><td>112,748 / 3,388 B</td></tr>
 <tr><td>RW + ZI</td><td>27,548 B</td></tr>
@@ -129,7 +132,7 @@ ble_ping.uvprojx  →  Objects/ble_ping.hex  （同一镜像烧两块板）</cod
     <div class="meta-item"><span class="meta-k">Timestamp</span><span class="meta-v">RTC · 30.5 µs</span></div>
     <div class="meta-item"><span class="meta-k">Link tuning</span><span class="meta-v">CI / PHY / DLE</span></div>
     <div class="meta-item"><span class="meta-k">Measured</span><span class="meta-v">7.5 ms CI ≈ 27–31 ms</span></div>
-    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
 
@@ -158,8 +161,11 @@ ble_ping.uvprojx  →  Objects/ble_ping.hex  （同一镜像烧两块板）</cod
 <div class="callout callout-info">Fitting the averages gives <code>RTT ≈ 3.6 × CI + 4 ms</code>: the application path spans about 3–4 connection events and scales linearly with CI.</div>
 
 <h2 id="en-h-5">Build</h2>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
-ble_ping.uvprojx  →  Objects/ble_ping.hex  (same image on both boards)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code># Keil MDK5 / ARMCC V5.06
+ble_ping.uvprojx  →  Objects/ble_ping.hex  (same image on both boards)
+
+# Linux GCC (arm-none-eabi-gcc)
+make -j           →  build/ble_ping.hex    (from repo root: make DEMO=ble_ping -j)</code></pre></div>
 
 <h2 id="en-h-6">Full documentation</h2>
 <p>Test procedure, AT details, unit/phase notes and limitations: <a href="README.md">README.md</a>; Chinese: <a href="README.zh-CN.md">README.zh-CN.md</a>.</p>

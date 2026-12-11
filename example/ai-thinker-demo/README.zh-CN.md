@@ -61,5 +61,5 @@ low_power_adv ──PhyPlus 原厂 OTA──► OTA_internal_flash（PB-03_v315_
 
 - 每个示例保持 `example/ai-thinker-demo/<demo>/` 的 3 层深度，请勿再向下嵌套，否则工程文件中的相对路径（`..\..\..\components\...`）会失效；
 - 新增业务代码放在各示例的 `source/user_define/` 下，不要修改 `components/` 下的 SDK 源码；
-- 构建产物（`Objects/`、`Listings/` 等）已被 `.gitignore` 忽略，完整列表见根目录 README；
+- 构建产物（`Objects/`、`Listings/`、`build/` 等）已被 `.gitignore` 忽略，完整列表见根目录 README；
 - `slboot/bin/` 下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER`、`OTA_SECTOR` 是 Keil `fromelf --bin` 导出的分段产物（沿袭原厂随仓保留，供直接烧录/合并镜像参考；重新编译 `slboot` 时会被覆盖），请勿删除或忽略 `bin/`。

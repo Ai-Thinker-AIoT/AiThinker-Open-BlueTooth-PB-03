@@ -188,6 +188,6 @@
 
 ## 6. 构建
 
-- 工程：`spi_master_test.uvprojx`（Keil MDK5 / ARMCC V5.06）
+- 工程：`spi_master_test.uvprojx`（Keil MDK5 / ARMCC V5.06）或 `Makefile`（Linux GCC：`make -j` → `build/spi_master_test.hex`，根目录可执行 `make DEMO=spi_master_test -j`）
 - 基于 SDK 的 `example/peripheral/dmac` 主模式 SPI 工程改写；
 - 编译：**0 Error(s)，0 Warning(s)**。

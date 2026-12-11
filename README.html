@@ -91,7 +91,7 @@
 ├── README.md              # 英文版（默认）
 ├── README.zh-CN.md        # 中文版
 └── release_note.md</code></pre></div>
-<div class="callout callout-info"><strong>约定</strong>：<code>components/</code>、<code>lib/</code>、<code>misc/</code>、<code>_bld_script/</code> 以及 <code>example/</code> 下的原厂目录视为<strong class="hl-ok">只读</strong><br />（仅清理了原厂遗留的编译产物与压缩包），AI-Thinker 代码只放在 <code>example/ai-thinker-demo/</code> 内。<br />这样可以随时与上游 SDK 做 diff 并平滑升级。</div>
+<div class="callout callout-info"><strong>约定</strong>：<code>components/</code>、<code>lib/</code>、<code>misc/</code>、<code>_bld_script/</code> 以及 <code>example/</code> 下的原厂目录视为<strong class="hl-ok">只读</strong><br />（仅清理了原厂遗留的编译产物与压缩包），AI-Thinker 应用代码集中在 <code>example/ai-thinker-demo/</code>，共享 Linux GCC 构建框架位于 <code>tools/gcc_build/</code> 与根目录 <code>Makefile</code>。<br />这样可以随时与上游 SDK 做 diff 并平滑升级。</div>
 <hr />
 <h2 id="zh-h-3">二、示例列表</h2>
 <div class="cards">
@@ -217,7 +217,7 @@ git merge upstream/v3.1.6
 ├── README.md              # English (default)
 ├── README.zh-CN.md        # Chinese
 └── release_note.md</code></pre></div>
-<div class="callout callout-info"><strong>Convention</strong>: <code>components/</code>, <code>lib/</code>, <code>misc/</code>, <code>_bld_script/</code> and the upstream directories under <code>example/</code> are treated as <strong class="hl-ok">read-only</strong><br />(only leftover upstream build artifacts and archives were cleaned up).<br />AI-Thinker code lives only in <code>example/ai-thinker-demo/</code>, so the tree can be diffed against upstream and upgraded smoothly.</div>
+<div class="callout callout-info"><strong>Convention</strong>: <code>components/</code>, <code>lib/</code>, <code>misc/</code>, <code>_bld_script/</code> and the upstream directories under <code>example/</code> are treated as <strong class="hl-ok">read-only</strong><br />(only leftover upstream build artifacts and archives were cleaned up).<br />AI-Thinker code lives in <code>example/ai-thinker-demo/</code> plus the shared Linux GCC build framework (<code>tools/gcc_build/</code> and root <code>Makefile</code>), so the tree can be diffed against upstream and upgraded smoothly.</div>
 <hr />
 <h2 id="en-h-3">2. Examples</h2>
 <div class="cards">

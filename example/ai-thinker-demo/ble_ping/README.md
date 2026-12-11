@@ -10,8 +10,8 @@
 |------|-------------|
 | SDK | PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module) |
 | Example directory | `example/ai-thinker-demo/ble_ping` |
-| Project file | `ble_ping/ble_ping.uvprojx` (Keil MDK5 / ARMCC V5.06) |
-| Output | `Objects/ble_ping.hex` — the same image goes to both boards |
+| Project file | `ble_ping/ble_ping.uvprojx` (Keil MDK5 / ARMCC V5.06)<br>`ble_ping/Makefile` (Linux GCC) |
+| Output | `Objects/ble_ping.hex` (Keil) / `build/ble_ping.hex` (Linux GCC) — the same image goes to both boards |
 
 ---
 
@@ -76,14 +76,18 @@ responder's notification path and OSAL scheduling, not just BLE air time.
 
 ## 2. Build and flash
 
-1. Open `ble_ping.uvprojx` in Keil MDK5 and Rebuild.
-2. Flash `Objects/ble_ping.hex` to **both** PB-03 boards.
+1. **Keil MDK5**: Open `ble_ping.uvprojx` and Rebuild (`Objects/ble_ping.hex`).
+   **Linux GCC**: Run `make -j` in this directory (or `make DEMO=ble_ping -j` from the repository root) to generate `build/ble_ping.hex`.
+2. Flash the `.hex` image to **both** PB-03 boards.
 3. Both boards run the same image; no source change or separate target.
 
 Command line (optional):
 
-```
+```bash
+# Keil MDK5
 UV4.exe -b ble_ping.uvprojx -j0 -o build.log
+# Linux GCC
+make -j
 ```
 
 Resource usage (ARMCC V5.06, current project):
@@ -323,6 +327,7 @@ Theoretical floor vs application-level measurement:
 ```
 ble_ping/
 ├── ble_ping.uvprojx
+├── Makefile                      # Linux GCC build (via tools/gcc_build/)
 ├── main.c                     # multiconn-derived, dbg_probe removed
 ├── scatter_load.sct           # ping objects in ER_ROM_XIP
 ├── ram.ini

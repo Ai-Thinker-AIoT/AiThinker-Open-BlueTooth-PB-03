@@ -10,8 +10,8 @@
 |------------|---------------------------------------------------------------|
 | 适用 SDK   | PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）            |
 | 示例目录   | `example/ai-thinker-demo/multiconn`                           |
-| 工程文件   | `multiconn/multiconn.uvprojx`（Keil MDK5 / ARMCC V5.06）      |
-| 构建支持   | Keil（本示例暂未提供 gcc/Makefile）                           |
+| 工程文件   | `multiconn/multiconn.uvprojx`（Keil MDK5 / ARMCC V5.06）<br>`multiconn/Makefile`（Linux GCC） |
+| 构建支持   | Keil MDK5 + Linux GCC（`arm-none-eabi-gcc`）                  |
 
 ---
 
@@ -186,6 +186,7 @@ multiconn/
 │           ├── dbg_probe.c/.h    #   栈水位 / OSAL 堆 / 连接槽调试探针（默认关闭）
 │           └── PORTING.md        #   探针移植说明
 ├── multiconn.uvprojx             # Keil 工程
+├── Makefile                      # Linux GCC 构建（基于 tools/gcc_build/）
 ├── ram.ini / scatter_load.sct    # 内存布局
 ├── ota.py                        # Xmodem 升级工具（打包 + 发送）
 └── ota.bin                       # 预置示例 OTA 镜像（可直接用于测试 `ota.py send`）
@@ -204,7 +205,8 @@ AT+UARTOTA            ──► user_xmodem ─► xmodem_service（写交换区
 
 ## 七、编译与烧录
 
-1. Keil MDK5 打开 `multiconn.uvprojx`，直接编译（Device: ARMCM0，ARMCC V5.06）。
+1. **Keil MDK5**：打开 `multiconn.uvprojx` 直接编译（Device: ARMCM0，ARMCC V5.06）。
+   **Linux GCC**：在本目录执行 `make -j`（或在仓库根目录执行 `make DEMO=multiconn -j`），产出 `build/multiconn.hex`（与 `scatter_load.sct` 1:1 对齐，可直接配合 `ota.py` 打包升级）。
 2. 代码 / 内存布局按 SDK **SLB 引导方案**：包含 RAM 常驻代码段 + Flash XIP 段（见 `scatter_load.sct` / `ram.ini`），工程宏带 `PHY_SLB_OTA_ENABLE`；**首次烧录请沿用 SDK 常规流程（bootloader + App）**，参考 PHY62xx 下载工具与 SDK 烧录说明，地址 / 分区细节以 scatter 与烧录文档为准。
 3. 之后固件迭代可直接走第八节的 UART Xmodem 升级，无需再开下载器。
 

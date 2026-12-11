@@ -10,8 +10,8 @@
 |------|-------------|
 | SDK | PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module) |
 | Example directory | `example/ai-thinker-demo/multiconn` |
-| Project file | `multiconn/multiconn.uvprojx` (Keil MDK5 / ARMCC V5.06) |
-| Build support | Keil (this example does not provide a gcc/Makefile) |
+| Project file | `multiconn/multiconn.uvprojx` (Keil MDK5 / ARMCC V5.06)<br>`multiconn/Makefile` (Linux GCC) |
+| Build support | Keil MDK5 + Linux GCC (`arm-none-eabi-gcc`) |
 
 ---
 
@@ -185,6 +185,7 @@ multiconn/
 │           ├── dbg_probe.c/.h    #   Stack watermark / OSAL heap / connection-slot probe (disabled by default)
 │           └── PORTING.md        #   Probe porting notes
 ├── multiconn.uvprojx             # Keil project
+├── Makefile                      # Linux GCC build (via tools/gcc_build/)
 ├── ram.ini / scatter_load.sct    # Memory layout
 ├── ota.py                        # Xmodem upgrade tool (pack + send)
 └── ota.bin                       # Pre-packed sample OTA image (for testing `ota.py send`)
@@ -203,7 +204,8 @@ AT+UARTOTA                 ─► user_xmodem ─► xmodem_service (write excha
 
 ## 7. Building and Flashing
 
-1. Open `multiconn.uvprojx` in Keil MDK5 and build directly (Device: ARMCM0, ARMCC V5.06).
+1. **Keil MDK5**: Open `multiconn.uvprojx` and build directly (Device: ARMCM0, ARMCC V5.06).
+   **Linux GCC**: Run `make -j` in this directory (or `make DEMO=multiconn -j` from the repository root) to generate `build/multiconn.hex` (1:1 aligned with `scatter_load.sct`, directly usable with `ota.py`).
 2. The code / memory layout follows the SDK's **SLB boot scheme**: it contains a RAM-resident code section plus a Flash XIP section (see `scatter_load.sct` / `ram.ini`), and the project defines `PHY_SLB_OTA_ENABLE`. For the **first flash, follow the standard SDK flow (bootloader + App)** — see the PHY62xx download tool and the SDK flashing instructions; address / partition details are defined by the scatter file and the flashing documentation.
 3. After that, firmware iterations can use the UART Xmodem upgrade in section 8; no programmer is needed.
 

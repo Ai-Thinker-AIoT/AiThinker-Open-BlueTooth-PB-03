@@ -209,7 +209,7 @@ AT+TPUT          // 单次立即输出
 
 ## 7. 构建
 
-- 工程：`periph_spi_bridge.uvprojx`（Keil MDK5 / ARMCC V5.06）
+- 工程：`periph_spi_bridge.uvprojx`（Keil MDK5 / ARMCC V5.06）或 `Makefile`（Linux GCC：`make -j` → `build/periph_spi_bridge.hex`，根目录可执行 `make DEMO=periph_spi_bridge -j`）
 - 关键宏：`DMAC_USE=1`（打开 SPI 驱动的 DMA 代码）、`MAX_NUM_LL_CONN=1`、
   `MTU_SIZE=247`、`HOST_CONFIG=4`、`CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP`
 - 新增源文件：`source/user_define/spi_slave.c`、`spi_bridge.c`；

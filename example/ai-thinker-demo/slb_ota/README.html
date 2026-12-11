@@ -58,7 +58,7 @@
     <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil + GCC</span></div>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/slb_ota</code></td></tr><tr><td>工程文件</td><td><code>slb_ota.uvprojx</code>（Keil MDK5）<br /><code>gcc/Makefile</code>（GCC）</td></tr><tr><td>配套示例</td><td><a href="../slboot/README.html"><code>../slboot</code></a>（SLB bootloader）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/slb_ota</code></td></tr><tr><td>工程文件</td><td><code>slb_ota.uvprojx</code>（Keil MDK5）<br /><code>Makefile</code>（Linux GCC，推荐；原厂遗留 <code>gcc/</code> 仅作参考）</td></tr><tr><td>配套示例</td><td><a href="../slboot/README.html"><code>../slboot</code></a>（SLB bootloader）</td></tr></tbody></table></div>
 <hr />
 <h2 id="zh-h-2">一、示例概述</h2>
 <p>本示例基于 SDK 官方 <code>simpleBlePeripheral</code>，演示<strong>基于 SLB（Smart Low-power Bootloader）的 OTA 升级</strong>：</p>
@@ -78,7 +78,7 @@
 </div>
 <hr />
 <h2 id="zh-h-4">三、设备名、广播与硬件配置</h2>
-<ul><li><strong>设备名模板</strong>：<code>BUMBLE- -XXXXXXXX</code>，其中 <code>XXXXXXXX</code> 在 <code>GAPROLE_STARTED</code> 时由本机 MAC 的后 4 字节填充（<code>simpleBLEPeripheral.c</code> 中初值为 <code>&quot;BUMBLE- -FFFFFF &quot;</code>，从下标 9 覆盖 8 字节）；</li><li><strong>广播包（<code>advertData</code>）</strong>：沿用原厂 Apple iBeacon 广播包，设备名放在扫描响应 <code>scanRspData</code> 中；</li><li><strong>广播间隔</strong>：<code>advInt = 800</code>（单位 625µs，精确为 <strong>500ms</strong>），在 <code>GAPROLE_STARTED</code> 后由 <code>SBP_RESET_ADV_EVT</code> 使能；</li><li><strong>低功耗（Keil 工程）</strong>：<code>CFG_SLEEP_MODE=PWR_MODE_SLEEP</code>（注：GCC 构建默认继承 <code>components/gcc/components.cflags</code> 中的 <code>PWR_MODE_NO_SLEEP</code>）；</li><li><strong>硬件 / 串口 / 看门狗 / DTM</strong>：
+<ul><li><strong>设备名模板</strong>：<code>BUMBLE- -XXXXXXXX</code>，其中 <code>XXXXXXXX</code> 在 <code>GAPROLE_STARTED</code> 时由本机 MAC 的后 4 字节填充（<code>simpleBLEPeripheral.c</code> 中初值为 <code>&quot;BUMBLE- -FFFFFF &quot;</code>，从下标 9 覆盖 8 字节）；</li><li><strong>广播包（<code>advertData</code>）</strong>：沿用原厂 Apple iBeacon 广播包，设备名放在扫描响应 <code>scanRspData</code> 中；</li><li><strong>广播间隔</strong>：<code>advInt = 800</code>（单位 625µs，精确为 <strong>500ms</strong>），在 <code>GAPROLE_STARTED</code> 后由 <code>SBP_RESET_ADV_EVT</code> 使能；</li><li><strong>低功耗</strong>：<code>CFG_SLEEP_MODE=PWR_MODE_SLEEP</code>（Keil 工程与本目录 <code>Makefile</code> 默认均开启 <code>SLEEP=1</code>，可按需 <code>make SLEEP=0</code> 关闭）；</li><li><strong>硬件 / 串口 / 看门狗 / DTM</strong>：
   <ul>
     <li>调试日志串口：<strong>UART0（<code>P09</code> = TX，<code>P10</code> = RX，波特率 <code>115200 8N1</code>）</strong>，<code>DEBUG_INFO=1</code>；</li>
     <li>看门狗：<code>main.c</code> 中使能了 2 秒看门狗 <code>watchdog_config(WDG_2S)</code>；</li>
@@ -91,20 +91,20 @@
 <p>地址以 <code>scatter_load.sct</code> 为准（SLB 方案固定布局，<span class="hl-danger">不要随意修改</span>）：</p>
 <div class="table-wrap"><table><thead><tr><th>区域</th><th>介质</th><th>起始地址</th><th>大小</th><th>说明</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td>SRAM</td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>跳转表</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td>SRAM</td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>全局配置（原厂 <code>.sct</code> 原始拼写）</td></tr><tr><td><code>ER_IROM1</code>（App）</td><td>SRAM</td><td><code>0x1FFF1838</code></td><td><code>0x0E7C8</code></td><td>应用主体</td></tr><tr><td><code>ER_IROM2</code></td><td>SRAM</td><td><code>0x1FFFC000</code></td><td><code>0x4000</code></td><td>RF DTM / 直测代码区（<code>rf_phy_dtm*</code>、<code>rf_phy_direct_*</code>，位于 <code>LR_IROM1</code> 高端 16KB）</td></tr><tr><td><code>ER_ROM_XIP</code></td><td>Flash XIP</td><td><code>0x11020000</code></td><td><code>0x20000</code></td><td>XIP 代码段（<code>128KB</code>，含 <code>ppsp_impl.o</code>）</td></tr></tbody></table></div>
 <h3 id="zh-h-5b">4.2 512 KB Single-Bank SLB Flash 分区</h3>
-<div class="table-wrap"><table><thead><tr><th>Flash 地址范围</th><th>大小</th><th>宏 / 分区</th><th>说明</th></tr></thead><tbody><tr><td><code>0x11002000</code>–<code>0x11002FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_1st_BOOTINFO_ADDR</code></td><td>一级引导信息</td></tr><tr><td><code>0x11003000</code>–<code>0x11003FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_2nd_BOOTINFO_ADDR</code></td><td>二级引导信息 / 应用分区表（<code>0x11003FF0</code> 为 FastBoot 魔数）</td></tr><tr><td><code>0x11011000</code>–<code>0x1101FFFF</code></td><td><code>60 KB</code></td><td><code>OTAF_APP_BANK_0_ADDR</code></td><td>应用 SRAM 分区存储区</td></tr><tr><td><code>0x11020000</code>–...</td><td><code>128 KB</code>（Keil）/ <code>180 KB</code>（GCC）</td><td>应用 XIP 区</td><td>应用 XIP 代码段（<code>ER_ROM_XIP</code> / <code>flash</code>）</td></tr><tr><td><code>0x11055000</code>–<code>0x1107FFFF</code></td><td><code>172 KB</code>（<code>0x2B000</code>）</td><td><code>SLB_EXCH_AREA_BASE</code></td><td>PPSP OTA Flash 交换区（<code>PPSP_IMPL_CFGS_PROG_ADDR_BGNS</code>）</td></tr></tbody></table></div>
-<h3 id="zh-h-5c">4.3 GCC 链接脚本差异（<code>gcc/sbp.ld</code>）</h3>
-<p><code>gcc/sbp.ld</code> 定义 <code>flash (ORIGIN=0x11020000, LENGTH=180K)</code> 与 <code>sram (ORIGIN=0x1fff1880, LENGTH=59264)</code>，且向量表位于 Flash XIP 而非 Keil <code>scatter_load.sct</code> 中的 SRAM <code>0x1FFF1838</code>。</p>
+<div class="table-wrap"><table><thead><tr><th>Flash 地址范围</th><th>大小</th><th>宏 / 分区</th><th>说明</th></tr></thead><tbody><tr><td><code>0x11002000</code>–<code>0x11002FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_1st_BOOTINFO_ADDR</code></td><td>一级引导信息</td></tr><tr><td><code>0x11003000</code>–<code>0x11003FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_2nd_BOOTINFO_ADDR</code></td><td>二级引导信息 / 应用分区表（<code>0x11003FF0</code> 为 FastBoot 魔数）</td></tr><tr><td><code>0x11011000</code>–<code>0x1101FFFF</code></td><td><code>60 KB</code></td><td><code>OTAF_APP_BANK_0_ADDR</code></td><td>应用 SRAM 分区存储区</td></tr><tr><td><code>0x11020000</code>–<code>0x1103FFFF</code></td><td><code>128 KB</code></td><td>应用 XIP 区</td><td>应用 XIP 代码段（<code>ER_ROM_XIP</code>，Keil 与 Linux GCC 一致）</td></tr><tr><td><code>0x11055000</code>–<code>0x1107FFFF</code></td><td><code>172 KB</code>（<code>0x2B000</code>）</td><td><code>SLB_EXCH_AREA_BASE</code></td><td>PPSP OTA Flash 交换区（<code>PPSP_IMPL_CFGS_PROG_ADDR_BGNS</code>）</td></tr></tbody></table></div>
+<h3 id="zh-h-5c">4.3 Linux GCC 内存布局</h3>
+<p>本目录推荐使用的 <code>Makefile</code> 基于 <code>tools/gcc_build/linker/phy6222_app.ld.S</code>，与 <code>scatter_load.sct</code> 1:1 对齐（向量表 <code>0x1FFF1838</code>、<code>ER_IROM2</code> <code>0x1FFFC000</code>、128 KB <code>ER_ROM_XIP</code> <code>0x11020000</code>）。原厂遗留的 <code>gcc/sbp.ld</code> 仅保留作参考。</p>
 <div class="callout callout-info">升级前请确认目标芯片容量、应用起始地址与 <a href="../slboot/README.html"><code>../slboot</code></a> 的布局完全一致；三者中任意一项<br />不匹配，都会导致 slboot 搬移或跳转失败。</div>
 <hr />
 <h2 id="zh-h-6">五、编译</h2>
 <h3 id="zh-h-7">Keil MDK5</h3>
 <p>打开 <code>slb_ota.uvprojx</code>，编译输出：</p>
 <ul><li><code>Objects/slb_ota.axf</code></li><li><code>Objects/slb_ota.hex</code>（工程 <code>CreateHexFile=1</code>）</li><li><code>bin/slb_ota.hex</code>（<code>fromelf --i32combined</code> 生成；注意 <code>fromelf.exe</code> <strong>不会自动创建</strong>缺失的 <code>bin/</code> 目录，若全新克隆仓库后无该目录，请先手动新建 <code>bin/</code> 再编译）</li><li><code>slb_ota.asm</code>（<code>fromelf</code> 生成的反汇编文件，位于工程根目录）</li></ul>
-<h3 id="zh-h-8">GCC</h3>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd gcc
-make -j</code></pre></div>
-<p>输出 <code>gcc/output/sbp.elf</code>、<code>sbp.bin</code>、<code>sbp.ihex</code>、<code>sbp.asm</code> 及 <code>gcc/build.map</code>。</p>
-<div class="callout callout-warn"><strong>注意（Keil 与 GCC 宏配置差异）</strong>：当前 <code>gcc/Makefile</code> 定义的是 <code>-DPHY_SLB_OTA_ENABLE=1</code>，<br />未定义 <code>-DPHY_OTA_ENABLE</code>，而 <code>source/simpleBLEPeripheral.c</code> 中 PPSP 服务注册受 <code>#ifdef PHY_OTA_ENABLE</code><br />控制；此外 <code>components/gcc/components.cflags</code> 默认使用 <code>PWR_MODE_NO_SLEEP</code>。如需用 GCC 构建完整<br />PPSP OTA 示例，请补充 <code>-DPHY_OTA_ENABLE</code>（并按需调整 <code>CFG_SLEEP_MODE</code>），或优先使用 Keil 工程。</div>
+<h3 id="zh-h-8">Linux GCC（<code>arm-none-eabi-gcc</code>）</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd example/ai-thinker-demo/slb_ota
+make -j                   # 或在仓库根目录执行：make DEMO=slb_ota -j</code></pre></div>
+<p>基于 <code>tools/gcc_build/</code>（与 <code>slb_ota.uvprojx</code> / <code>scatter_load.sct</code> 1:1 对齐，默认开启 <code>PHY_OTA_ENABLE</code> 与 <code>PWR_MODE_SLEEP</code>），输出 <code>build/slb_ota.elf</code>、<code>build/slb_ota.hex</code>、<code>build/slb_ota.hex16</code>、<code>build/slb_ota_merged.hexf</code> 及 <code>build/slb_ota.map</code>。</p>
+<div class="callout callout-info">原厂遗留的 <code>gcc/Makefile</code> 仅保留作参考，请优先使用本目录根目录的 <code>Makefile</code>。</div>
 <hr />
 <h2 id="zh-h-9">六、烧录与升级流程</h2>
 <ol><li><strong>首次烧录</strong>：先烧 <a href="../slboot/README.html"><code>../slboot</code></a>，再烧本应用（使用 PHY62xx 下载工具，按 SLB 分区烧录）。</li><li><strong>后续升级</strong>：按以下流程自动完成
@@ -128,7 +128,8 @@ make -j</code></pre></div>
 │   ├── sbpProfile_ota.c/.h        # SimpleProfile（0xFFF0，实际启用 CHAR4~CHAR7）
 │   └── OSAL_SimpleBLEPeripheral.c # OSAL 任务表
 ├── slb_ota.uvprojx            # Keil 工程
-├── gcc/                       # GCC 构建（Makefile、sbp.ld、output/sbp.ihex）
+├── Makefile                   # Linux GCC 构建（推荐，基于 tools/gcc_build/）
+├── gcc/                       # 原厂遗留 GCC 脚本（仅作参考）
 ├── scatter_load.sct           # 内存布局
 ├── ram.ini / ram_xip.ini      # 调试初始化脚本
 ├── readme.txt                 # 原厂空文件占位（保留）
@@ -150,7 +151,7 @@ make -j</code></pre></div>
     <div class="meta-item"><span class="meta-k">Build</span><span class="meta-v">Keil + GCC</span></div>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/slb_ota</code></td></tr><tr><td>Project files</td><td><code>slb_ota.uvprojx</code> (Keil MDK5)<br /><code>gcc/Makefile</code> (GCC)</td></tr><tr><td>Companion example</td><td><a href="../slboot/README.html"><code>../slboot</code></a> (SLB bootloader)</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/slb_ota</code></td></tr><tr><td>Project files</td><td><code>slb_ota.uvprojx</code> (Keil MDK5)<br /><code>Makefile</code> (Linux GCC, recommended; legacy upstream <code>gcc/</code> kept for reference)</td></tr><tr><td>Companion example</td><td><a href="../slboot/README.html"><code>../slboot</code></a> (SLB bootloader)</td></tr></tbody></table></div>
 <hr />
 <h2 id="en-h-2">1. Overview</h2>
 <p>Based on the SDK's official <code>simpleBlePeripheral</code>, this example demonstrates <strong>OTA upgrade based on SLB (Smart Low-power Bootloader)</strong>:</p>
@@ -170,7 +171,7 @@ make -j</code></pre></div>
 </div>
 <hr />
 <h2 id="en-h-4">3. Device Name, Advertising, and Hardware</h2>
-<ul><li><strong>Device-name template</strong>: <code>BUMBLE- -XXXXXXXX</code>, where <code>XXXXXXXX</code> is filled at <code>GAPROLE_STARTED</code> from the last 4 bytes of the local MAC address (initialised in <code>simpleBLEPeripheral.c</code> as <code>&quot;BUMBLE- -FFFFFF &quot;</code>, overwritten from index 9, 8 bytes);</li><li><strong>Advertising packet (<code>advertData</code>)</strong>: uses the vendor Apple iBeacon payload; the device name is carried in <code>scanRspData</code>;</li><li><strong>Advertising interval</strong>: <code>advInt = 800</code> (625 µs units, <strong>500 ms</strong>); enabled by <code>SBP_RESET_ADV_EVT</code> after <code>GAPROLE_STARTED</code>;</li><li><strong>Low power (Keil project)</strong>: <code>CFG_SLEEP_MODE=PWR_MODE_SLEEP</code> (note: the GCC build inherits <code>CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP</code> from <code>components/gcc/components.cflags</code> by default);</li><li><strong>Hardware / UART / Watchdog / DTM</strong>:
+<ul><li><strong>Device-name template</strong>: <code>BUMBLE- -XXXXXXXX</code>, where <code>XXXXXXXX</code> is filled at <code>GAPROLE_STARTED</code> from the last 4 bytes of the local MAC address (initialised in <code>simpleBLEPeripheral.c</code> as <code>&quot;BUMBLE- -FFFFFF &quot;</code>, overwritten from index 9, 8 bytes);</li><li><strong>Advertising packet (<code>advertData</code>)</strong>: uses the vendor Apple iBeacon payload; the device name is carried in <code>scanRspData</code>;</li><li><strong>Advertising interval</strong>: <code>advInt = 800</code> (625 µs units, <strong>500 ms</strong>); enabled by <code>SBP_RESET_ADV_EVT</code> after <code>GAPROLE_STARTED</code>;</li><li><strong>Low power</strong>: <code>CFG_SLEEP_MODE=PWR_MODE_SLEEP</code> (both Keil and root <code>Makefile</code> default to <code>SLEEP=1</code>; override via <code>make SLEEP=0</code> if needed);</li><li><strong>Hardware / UART / Watchdog / DTM</strong>:
   <ul>
     <li>Debug log UART: <strong>UART0 (<code>P09</code> = TX, <code>P10</code> = RX, <code>115200 8N1</code>)</strong>, <code>DEBUG_INFO=1</code>;</li>
     <li>Watchdog: <code>watchdog_config(WDG_2S)</code> (2-second watchdog enabled in <code>main.c</code>);</li>
@@ -183,20 +184,20 @@ make -j</code></pre></div>
 <p>Addresses follow <code>scatter_load.sct</code> (fixed SLB layout — <span class="hl-danger">do not change casually</span>):</p>
 <div class="table-wrap"><table><thead><tr><th>Region</th><th>Medium</th><th>Start</th><th>Size</th><th>Description</th></tr></thead><tbody><tr><td><code>JUMP_TABLE</code></td><td>SRAM</td><td><code>0x1FFF0000</code></td><td><code>0x400</code></td><td>Jump table</td></tr><tr><td><code>GOLBAL_CONFIG</code></td><td>SRAM</td><td><code>0x1FFF0400</code></td><td><code>0x400</code></td><td>Global configuration (original vendor spelling in <code>.sct</code>)</td></tr><tr><td><code>ER_IROM1</code> (App)</td><td>SRAM</td><td><code>0x1FFF1838</code></td><td><code>0x0E7C8</code></td><td>Application body</td></tr><tr><td><code>ER_IROM2</code></td><td>SRAM</td><td><code>0x1FFFC000</code></td><td><code>0x4000</code></td><td>RF DTM / direct-test code (<code>rf_phy_dtm*</code>, <code>rf_phy_direct_*</code>; top 16 KB of <code>LR_IROM1</code>)</td></tr><tr><td><code>ER_ROM_XIP</code></td><td>Flash XIP</td><td><code>0x11020000</code></td><td><code>0x20000</code></td><td>XIP code section (<code>128 KB</code>, includes <code>ppsp_impl.o</code>)</td></tr></tbody></table></div>
 <h3 id="en-h-5b">4.2 512 KB Single-Bank SLB Flash Layout</h3>
-<div class="table-wrap"><table><thead><tr><th>Flash Address Range</th><th>Size</th><th>Region</th><th>Description</th></tr></thead><tbody><tr><td><code>0x11002000</code>–<code>0x11002FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_1st_BOOTINFO_ADDR</code></td><td>1st boot info</td></tr><tr><td><code>0x11003000</code>–<code>0x11003FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_2nd_BOOTINFO_ADDR</code></td><td>2nd boot info / partition table (<code>0x11003FF0</code> FastBoot magic)</td></tr><tr><td><code>0x11011000</code>–<code>0x1101FFFF</code></td><td><code>60 KB</code></td><td><code>OTAF_APP_BANK_0_ADDR</code></td><td>Stored SRAM application partitions</td></tr><tr><td><code>0x11020000</code>–...</td><td><code>128 KB</code> (Keil) / <code>180 KB</code> (GCC)</td><td>Application XIP</td><td>Application XIP code (<code>ER_ROM_XIP</code> / <code>flash</code>)</td></tr><tr><td><code>0x11055000</code>–<code>0x1107FFFF</code></td><td><code>172 KB</code> (<code>0x2B000</code>)</td><td><code>SLB_EXCH_AREA_BASE</code></td><td>PPSP OTA Flash exchange area (<code>PPSP_IMPL_CFGS_PROG_ADDR_BGNS</code>)</td></tr></tbody></table></div>
-<h3 id="en-h-5c">4.3 GCC Linker Script (<code>gcc/sbp.ld</code>)</h3>
-<p><code>gcc/sbp.ld</code> defines <code>flash (ORIGIN=0x11020000, LENGTH=180K)</code> and <code>sram (ORIGIN=0x1fff1880, LENGTH=59264)</code>, placing the vector table in Flash XIP rather than <code>0x1FFF1838</code> in SRAM as in <code>scatter_load.sct</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Flash Address Range</th><th>Size</th><th>Region</th><th>Description</th></tr></thead><tbody><tr><td><code>0x11002000</code>–<code>0x11002FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_1st_BOOTINFO_ADDR</code></td><td>1st boot info</td></tr><tr><td><code>0x11003000</code>–<code>0x11003FFF</code></td><td><code>4 KB</code></td><td><code>OTAF_2nd_BOOTINFO_ADDR</code></td><td>2nd boot info / partition table (<code>0x11003FF0</code> FastBoot magic)</td></tr><tr><td><code>0x11011000</code>–<code>0x1101FFFF</code></td><td><code>60 KB</code></td><td><code>OTAF_APP_BANK_0_ADDR</code></td><td>Stored SRAM application partitions</td></tr><tr><td><code>0x11020000</code>–<code>0x1103FFFF</code></td><td><code>128 KB</code></td><td>Application XIP</td><td>Application XIP code (<code>ER_ROM_XIP</code>, aligned across Keil &amp; Linux GCC)</td></tr><tr><td><code>0x11055000</code>–<code>0x1107FFFF</code></td><td><code>172 KB</code> (<code>0x2B000</code>)</td><td><code>SLB_EXCH_AREA_BASE</code></td><td>PPSP OTA Flash exchange area (<code>PPSP_IMPL_CFGS_PROG_ADDR_BGNS</code>)</td></tr></tbody></table></div>
+<h3 id="en-h-5c">4.3 Linux GCC Memory Layout</h3>
+<p>The recommended <code>Makefile</code> uses <code>tools/gcc_build/linker/phy6222_app.ld.S</code>, reproducing <code>scatter_load.sct</code> 1:1 (<code>0x1FFF1838</code> vector table, <code>ER_IROM2</code> at <code>0x1FFFC000</code>, and 128 KB <code>ER_ROM_XIP</code> at <code>0x11020000</code>). Legacy upstream <code>gcc/sbp.ld</code> is kept for reference only.</p>
 <div class="callout callout-info">Before upgrading, make sure the target chip capacity, the application start address and the <a href="../slboot/README.html"><code>../slboot</code></a><br />layout all match. If any one of the three does not match, <code>slboot</code>'s move or jump will fail.</div>
 <hr />
 <h2 id="en-h-6">5. Building</h2>
 <h3 id="en-h-7">Keil MDK5</h3>
 <p>Open <code>slb_ota.uvprojx</code>; the build outputs:</p>
 <ul><li><code>Objects/slb_ota.axf</code></li><li><code>Objects/slb_ota.hex</code> (project option <code>CreateHexFile=1</code>)</li><li><code>bin/slb_ota.hex</code> (generated by <code>fromelf --i32combined</code>; note that <code>fromelf.exe</code> does <strong>not</strong> create a missing <code>bin/</code> directory automatically — create <code>bin/</code> manually after a fresh clone if it does not exist)</li><li><code>slb_ota.asm</code> (disassembly generated by <code>fromelf</code> in the project directory)</li></ul>
-<h3 id="en-h-8">GCC</h3>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd gcc
-make -j</code></pre></div>
-<p>Outputs <code>gcc/output/sbp.elf</code>, <code>sbp.bin</code>, <code>sbp.ihex</code>, <code>sbp.asm</code>, and <code>gcc/build.map</code>.</p>
-<div class="callout callout-warn"><strong>Note (Keil vs. GCC macro differences)</strong>: <code>gcc/Makefile</code> currently defines <code>-DPHY_SLB_OTA_ENABLE=1</code><br />without <code>-DPHY_OTA_ENABLE</code>, whereas PPSP service registration in <code>source/simpleBLEPeripheral.c</code> is<br />guarded by <code>#ifdef PHY_OTA_ENABLE</code>. In addition, <code>components/gcc/components.cflags</code> sets<br /><code>CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP</code> by default. If you build the PPSP OTA demo with GCC, add<br /><code>-DPHY_OTA_ENABLE</code> (and adjust <code>CFG_SLEEP_MODE</code> if needed), or use the Keil project.</div>
+<h3 id="en-h-8">Linux GCC (<code>arm-none-eabi-gcc</code>)</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd example/ai-thinker-demo/slb_ota
+make -j                   # or from repo root: make DEMO=slb_ota -j</code></pre></div>
+<p>Built on <code>tools/gcc_build/</code> (1:1 aligned with <code>slb_ota.uvprojx</code> / <code>scatter_load.sct</code>, with <code>PHY_OTA_ENABLE</code> and <code>PWR_MODE_SLEEP</code> enabled by default). Outputs <code>build/slb_ota.elf</code>, <code>build/slb_ota.hex</code>, <code>build/slb_ota.hex16</code>, <code>build/slb_ota_merged.hexf</code>, and <code>build/slb_ota.map</code>.</p>
+<div class="callout callout-info">Legacy upstream <code>gcc/Makefile</code> is kept for reference only; prefer the <code>Makefile</code> in this directory.</div>
 <hr />
 <h2 id="en-h-9">6. Flashing and Upgrade Flow</h2>
 <ol><li><strong>First flash</strong>: flash <a href="../slboot/README.html"><code>../slboot</code></a> first, then this application (with the PHY62xx download tool, following the SLB partitions).</li><li><strong>Subsequent upgrades</strong>: handled automatically by this flow
@@ -220,7 +221,8 @@ make -j</code></pre></div>
 │   ├── sbpProfile_ota.c/.h        # SimpleProfile (0xFFF0, active CHAR4–CHAR7)
 │   └── OSAL_SimpleBLEPeripheral.c # OSAL task table
 ├── slb_ota.uvprojx            # Keil project
-├── gcc/                       # GCC build (Makefile, sbp.ld, output/sbp.ihex)
+├── Makefile                   # Linux GCC build (recommended, via tools/gcc_build/)
+├── gcc/                       # Legacy upstream GCC scripts (kept for reference)
 ├── scatter_load.sct           # Memory layout
 ├── ram.ini / ram_xip.ini      # Debug initialisation scripts
 ├── readme.txt                 # Empty upstream placeholder file (kept as-is)

@@ -56,7 +56,7 @@
     <div class="meta-item"><span class="meta-k">MTU / DLE</span><span class="meta-v">247 / 251</span></div>
     <div class="meta-item"><span class="meta-k">包/事件</span><span class="meta-v">5/5</span></div>
     <div class="meta-item"><span class="meta-k">实测</span><span class="meta-v">约 81 kB/s 零丢包</span></div>
-    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
 <h2 id="zh-h-2">一、特性</h2>
@@ -102,8 +102,11 @@
 <tr><td>实测吞吐</td><td>约 81 kB/s（UART 侧 4.5 MB 零丢包）</td></tr>
 </tbody></table></div>
 <h2 id="zh-h-7">六、构建</h2>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
-periph_uart_tput.uvprojx  →  0 Error / 0 Warning</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code># Keil MDK5 / ARMCC V5.06
+periph_uart_tput.uvprojx  →  Objects/periph_uart_tput.hex
+
+# Linux GCC（arm-none-eabi-gcc）
+make -j                   →  build/periph_uart_tput.hex（根目录：make DEMO=periph_uart_tput -j）</code></pre></div>
 <h2 id="zh-h-8">七、完整文档</h2>
 <p>引脚、透传时序、统计公式、构建步骤和已知限制见 <a href="README.zh-CN.md">README.zh-CN.md</a>。</p>
 
@@ -119,7 +122,7 @@ periph_uart_tput.uvprojx  →  0 Error / 0 Warning</code></pre></div>
     <div class="meta-item"><span class="meta-k">MTU / DLE</span><span class="meta-v">247 / 251</span></div>
     <div class="meta-item"><span class="meta-k">Packets</span><span class="meta-v">5/5</span></div>
     <div class="meta-item"><span class="meta-k">Measured</span><span class="meta-v">~81 kB/s zero-loss</span></div>
-    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
 <h2 id="en-h-2">Features</h2>

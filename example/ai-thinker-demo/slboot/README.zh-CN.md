@@ -10,7 +10,7 @@
 |------------|----------------------------------------------------------|
 | 适用 SDK   | PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）       |
 | 示例目录   | `example/ai-thinker-demo/slboot`                         |
-| 工程文件   | `slboot.uvprojx`（Keil MDK5）<br>`gcc/Makefile`（GCC） |
+| 工程文件   | `slboot.uvprojx`（Keil MDK5）<br>`Makefile`（Linux GCC，推荐；原厂遗留 `gcc/` 仅作参考） |
 | 配套示例   | [`../slb_ota`](../slb_ota/README.zh-CN.md)（PPSP OTA 应用）<br>[`../multiconn`](../multiconn/README.zh-CN.md)（UART Xmodem OTA 应用） |
 
 ---
@@ -68,7 +68,7 @@ int main(void)
 | `0x11002000`–`0x11002FFF` | `4 KB` | `OTAF_1st_BOOTINFO_ADDR` | 一级引导信息 / Bootloader 元数据 |
 | `0x11003000`–`0x11003FFF` | `4 KB` | `OTAF_2nd_BOOTINFO_ADDR` | 应用分区表（`0x11003FF0` 为 `OTAF_2nd_BOOT_FAST_BOOT` 魔数） |
 | `0x11011000`–`0x1101FFFF` | `60 KB`（`OTAF_APP_BANK_SIZE`） | `OTAF_APP_BANK_0_ADDR` | 存放应用 SRAM 分区镜像（供 `ota_flash_load_app()` 加载） |
-| `0x11020000`–... | `128 KB`（Keil）/ `180 KB`（GCC） | 应用 XIP 区 | 应用 XIP 代码段（`slb_ota` / `multiconn` 的 `ER_ROM_XIP`） |
+| `0x11020000`–`0x1103FFFF` | `128 KB` | 应用 XIP 区 | 应用 XIP 代码段（`slb_ota` / `multiconn` 的 `ER_ROM_XIP`） |
 | `0x11055000`–`0x1107FFFF` | `172 KB`（`0x2B000`） | `SLB_EXCH_AREA_BASE` | SLB OTA Flash 交换区（`"OTAF"` 标记 + 分区表 + 镜像数据） |
 
 > **这些地址必须与应用（`slb_ota` / `multiconn`）的链接脚本保持一致。** 修改分区、应用起始地址、
@@ -94,11 +94,11 @@ slboot/
 │   ├── JUMP_TABLE
 │   ├── OTA_APP_LOADER
 │   └── OTA_SECTOR
-├── gcc/                    # GCC 构建：Makefile、slb_components.cflags/.mk、
-│                           # phy6222_slb_start.s、phy6222_slb_cstart.c、output/slboot.ihex
+├── gcc/                    # 原厂遗留 GCC 脚本（仅作参考）
 ├── slboot.uvprojx          # Keil 工程（实际编译 Source/main.c + Source/slboot.c）
+├── Makefile                # Linux GCC 构建（推荐，基于 tools/gcc_build/）
 ├── scatter_load.sct        # Keil SRAM 内存布局
-├── slb.ld / slb_xip.ld     # GCC 链接脚本
+├── slb.ld / slb_xip.ld     # 原厂遗留 GCC 链接脚本
 ├── ram.ini                 # 调试初始化脚本
 └── ooo_bin.py              # hex 解析 / 打包辅助脚本
 ```
@@ -118,19 +118,18 @@ slboot/
 - `bin/slboot.hex`（`fromelf --i32combined`，已被 `*.hex` 忽略）
 - `bin/ER_ROM_CODE`、`bin/JUMP_TABLE`、`bin/OTA_APP_LOADER`、`bin/OTA_SECTOR`（`fromelf --bin`）
 
-### GCC
+### Linux GCC（`arm-none-eabi-gcc`）
+
+基于仓库共享的 `tools/gcc_build/` 框架与专用链接脚本 `tools/gcc_build/linker/phy6222_slboot.ld`（与 `slboot.uvprojx` / `scatter_load.sct` 1:1 对齐，含 `OTA_SECTOR 0x1FFFB300`、`OTA_APP_LOADER 0x1FFFF400`、栈、`CFG_QFN32` 与 `DEBUG_INFO=0`）：
 
 ```bash
-cd gcc
-make -j
+cd example/ai-thinker-demo/slboot
+make -j                   # 或在仓库根目录执行：make DEMO=slboot -j
 ```
 
-输出 `gcc/output/slboot.elf`、`slboot.bin`、`slboot.ihex`、`slboot.asm` 及 `gcc/build.map`。
+输出 `build/slboot.elf`、`build/slboot.hex`（Keil 规范多段 Intel HEX）及 `build/slboot.map`（可执行 `make bins` 在 `build/bin/` 导出分段二进制）。
 
-> **GCC 构建已知差异**（`gcc/Makefile` 与 `gcc/slb_components.cflags`）：
-> - `Makefile` 默认使用 `slb_xip.ld`（缺少 `slb.ld` 中定义的 `.slbuffer` / `.slbloader` 段），且头文件路径 `-I$(PROJ_ROOT)/source` 为小写，在区分大小写的文件系统上会与 `Source/` 不匹配；
-> - `slb_components.cflags` 定义 `DEBUG_INFO=1` 且缺少 `CFG_QFN32`，而 Keil 工程为 `DEBUG_INFO=0` 且带 `CFG_QFN32`。
-> 如无特殊定制需求，建议优先使用 Keil 工程编译。
+> 原厂遗留的 `gcc/Makefile` 仅保留作参考，请优先使用本目录根目录的 `Makefile`。
 
 ---
 

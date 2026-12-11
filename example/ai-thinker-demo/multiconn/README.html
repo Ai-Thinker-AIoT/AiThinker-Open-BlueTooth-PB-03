@@ -56,10 +56,10 @@
     <div class="meta-item"><span class="meta-k">并发连接</span><span class="meta-v">1 从机 + 1 主机</span></div>
     <div class="meta-item"><span class="meta-k">AT UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
     <div class="meta-item"><span class="meta-k">ATT MTU</span><span class="meta-v">247</span></div>
-    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/multiconn</code></td></tr><tr><td>工程文件</td><td><code>multiconn/multiconn.uvprojx</code>（Keil MDK5 / ARMCC V5.06）</td></tr><tr><td>构建支持</td><td>Keil（本示例暂未提供 gcc/Makefile）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td>适用 SDK</td><td>PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块）</td></tr><tr><td>示例目录</td><td><code>example/ai-thinker-demo/multiconn</code></td></tr><tr><td>工程文件</td><td><code>multiconn/multiconn.uvprojx</code>（Keil MDK5 / ARMCC V5.06）<br /><code>multiconn/Makefile</code>（Linux GCC）</td></tr><tr><td>构建支持</td><td>Keil MDK5 + Linux GCC（<code>arm-none-eabi-gcc</code>）</td></tr></tbody></table></div>
 <hr />
 <h2 id="zh-h-2">一、示例概述</h2>
 <p>一颗 PHY62xx 同时扮演 BLE <strong>从机（Peripheral / Slave）</strong>与<strong>主机（Central / Master）</strong>的“主从一体”多连接示例：</p>
@@ -124,6 +124,7 @@
 │           ├── dbg_probe.c/.h    #   栈水位 / OSAL 堆 / 连接槽调试探针（默认关闭）
 │           └── PORTING.md        #   探针移植说明
 ├── multiconn.uvprojx             # Keil 工程
+├── Makefile                      # Linux GCC 构建（基于 tools/gcc_build/）
 ├── ram.ini / scatter_load.sct    # 内存布局
 ├── ota.py                        # Xmodem 升级工具（打包 + 发送）
 └── ota.bin                       # 预置示例 OTA 镜像（可直接用于测试 `ota.py send`）</code></pre></div>
@@ -134,7 +135,7 @@
 AT+UARTOTA            ──► user_xmodem ─► xmodem_service（写交换区 + 软复位）</code></pre></div>
 <hr />
 <h2 id="zh-h-8">七、编译与烧录</h2>
-<ol><li>Keil MDK5 打开 <code>multiconn.uvprojx</code>，直接编译（Device: ARMCM0，ARMCC V5.06）。</li><li>代码 / 内存布局按 SDK <strong>SLB 引导方案</strong>：包含 RAM 常驻代码段 + Flash XIP 段（见 <code>scatter_load.sct</code> / <code>ram.ini</code>），工程宏带 <code>PHY_SLB_OTA_ENABLE</code>；<strong>首次烧录请沿用 SDK 常规流程（bootloader + App）</strong>，参考 PHY62xx 下载工具与 SDK 烧录说明，地址 / 分区细节以 scatter 与烧录文档为准。</li><li>之后固件迭代可直接走第八节的 UART Xmodem 升级，无需再开下载器。</li></ol>
+<ol><li><strong>Keil MDK5</strong>：打开 <code>multiconn.uvprojx</code> 直接编译（Device: ARMCM0，ARMCC V5.06）；<strong>Linux GCC</strong>：在本目录执行 <code>make -j</code>（或根目录 <code>make DEMO=multiconn -j</code>），产出 <code>build/multiconn.hex</code>（可直接配合 <code>ota.py</code> 打包升级）。</li><li>代码 / 内存布局按 SDK <strong>SLB 引导方案</strong>：包含 RAM 常驻代码段 + Flash XIP 段（见 <code>scatter_load.sct</code> / <code>ram.ini</code>），工程宏带 <code>PHY_SLB_OTA_ENABLE</code>；<strong>首次烧录请沿用 SDK 常规流程（bootloader + App）</strong>，参考 PHY62xx 下载工具与 SDK 烧录说明，地址 / 分区细节以 scatter 与烧录文档为准。</li><li>之后固件迭代可直接走第八节的 UART Xmodem 升级，无需再开下载器。</li></ol>
 <hr />
 <h2 id="zh-h-9">八、UART Xmodem 固件升级（ota.py）</h2>
 <p><strong>原理</strong></p>
@@ -173,10 +174,10 @@ AT+UARTOTA            ──► user_xmodem ─► xmodem_service（写交换区
     <div class="meta-item"><span class="meta-k">Links</span><span class="meta-v">1 slave + 1 master</span></div>
     <div class="meta-item"><span class="meta-k">AT UART</span><span class="meta-v"><code>1000000 8N1</code></span></div>
     <div class="meta-item"><span class="meta-k">ATT MTU</span><span class="meta-v">247</span></div>
-    <div class="meta-item"><span class="meta-k">Build</span><span class="meta-v">Keil MDK5</span></div>
+    <div class="meta-item"><span class="meta-k">Build</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/multiconn</code></td></tr><tr><td>Project file</td><td><code>multiconn/multiconn.uvprojx</code> (Keil MDK5 / ARMCC V5.06)</td></tr><tr><td>Build support</td><td>Keil (this example does not provide a gcc/Makefile)</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td>SDK</td><td>PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module)</td></tr><tr><td>Example directory</td><td><code>example/ai-thinker-demo/multiconn</code></td></tr><tr><td>Project file</td><td><code>multiconn/multiconn.uvprojx</code> (Keil MDK5 / ARMCC V5.06)<br /><code>multiconn/Makefile</code> (Linux GCC)</td></tr><tr><td>Build support</td><td>Keil MDK5 + Linux GCC (<code>arm-none-eabi-gcc</code>)</td></tr></tbody></table></div>
 <hr />
 <h2 id="en-h-2">1. Overview</h2>
 <p>A single PHY62xx acts as both a BLE <strong>peripheral (slave)</strong> and a <strong>central (master)</strong> at the same time:</p>
@@ -241,6 +242,7 @@ AT+UARTOTA            ──► user_xmodem ─► xmodem_service（写交换区
 │           ├── dbg_probe.c/.h    #   Stack watermark / OSAL heap / connection-slot probe (disabled by default)
 │           └── PORTING.md        #   Probe porting notes
 ├── multiconn.uvprojx             # Keil project
+├── Makefile                      # Linux GCC build (via tools/gcc_build/)
 ├── ram.ini / scatter_load.sct    # Memory layout
 ├── ota.py                        # Xmodem upgrade tool (pack + send)
 └── ota.bin                       # Pre-packed sample OTA image (for testing `ota.py send`)</code></pre></div>
@@ -251,7 +253,7 @@ Peer writes BLE-UART Char1 ─► uart_service (RxCB) ─► user_at_cmd (+DATA,
 AT+UARTOTA                 ─► user_xmodem ─► xmodem_service (write exchange area + soft reset)</code></pre></div>
 <hr />
 <h2 id="en-h-8">7. Building and Flashing</h2>
-<ol><li>Open <code>multiconn.uvprojx</code> in Keil MDK5 and build directly (Device: ARMCM0, ARMCC V5.06).</li><li>The code / memory layout follows the SDK's <strong>SLB boot scheme</strong>: it contains a RAM-resident code section plus a Flash XIP section (see <code>scatter_load.sct</code> / <code>ram.ini</code>), and the project defines <code>PHY_SLB_OTA_ENABLE</code>. For the <strong>first flash, follow the standard SDK flow (bootloader + App)</strong> — see the PHY62xx download tool and the SDK flashing instructions; address / partition details are defined by the scatter file and the flashing documentation.</li><li>After that, firmware iterations can use the UART Xmodem upgrade in section 8; no programmer is needed.</li></ol>
+<ol><li><strong>Keil MDK5</strong>: open <code>multiconn.uvprojx</code> and build directly (Device: ARMCM0, ARMCC V5.06). <strong>Linux GCC</strong>: run <code>make -j</code> in this directory (or <code>make DEMO=multiconn -j</code> from repo root) to produce <code>build/multiconn.hex</code> (directly usable with <code>ota.py</code>).</li><li>The code / memory layout follows the SDK's <strong>SLB boot scheme</strong>: it contains a RAM-resident code section plus a Flash XIP section (see <code>scatter_load.sct</code> / <code>ram.ini</code>), and the project defines <code>PHY_SLB_OTA_ENABLE</code>. For the <strong>first flash, follow the standard SDK flow (bootloader + App)</strong> — see the PHY62xx download tool and the SDK flashing instructions; address / partition details are defined by the scatter file and the flashing documentation.</li><li>After that, firmware iterations can use the UART Xmodem upgrade in section 8; no programmer is needed.</li></ol>
 <hr />
 <h2 id="en-h-9">8. UART Xmodem Firmware Upgrade (ota.py)</h2>
 <p><strong>How it works</strong></p>

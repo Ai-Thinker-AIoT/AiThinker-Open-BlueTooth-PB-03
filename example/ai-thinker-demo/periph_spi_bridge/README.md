@@ -222,7 +222,7 @@ free.
 
 ## 7. Build
 
-- Project: `periph_spi_bridge.uvprojx` (Keil MDK5 / ARMCC V5.06)
+- Project: `periph_spi_bridge.uvprojx` (Keil MDK5 / ARMCC V5.06) or `Makefile` (Linux GCC: `make -j` → `build/periph_spi_bridge.hex`, or from repo root `make DEMO=periph_spi_bridge -j`)
 - Key defines: `DMAC_USE=1` (SPI driver DMA code), `MAX_NUM_LL_CONN=1`,
   `MTU_SIZE=247`, `HOST_CONFIG=4`, `CFG_SLEEP_MODE=PWR_MODE_NO_SLEEP`
 - New sources: `source/user_define/spi_slave.c`, `spi_bridge.c`; SDK sources

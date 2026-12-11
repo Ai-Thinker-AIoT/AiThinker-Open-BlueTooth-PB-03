@@ -10,8 +10,8 @@
 |------|------|
 | SDK | PHY62XX_SDK_3.1.5（PHY6222 / PHY6252，PB-03 模块） |
 | 示例目录 | `example/ai-thinker-demo/ble_ping` |
-| 工程文件 | `ble_ping/ble_ping.uvprojx`（Keil MDK5 / ARMCC V5.06） |
-| 输出 | `Objects/ble_ping.hex`（同一份固件烧两块板） |
+| 工程文件 | `ble_ping/ble_ping.uvprojx`（Keil MDK5 / ARMCC V5.06）<br>`ble_ping/Makefile`（Linux GCC） |
+| 输出 | `Objects/ble_ping.hex`（Keil）/ `build/ble_ping.hex`（Linux GCC）（同一份固件烧两块板） |
 
 ---
 
@@ -64,14 +64,18 @@ OSAL 调度和定时器相位，不代表 BLE 空中时延。
 
 ## 2. 编译与烧录
 
-1. 用 Keil MDK5 打开 `ble_ping.uvprojx`，Rebuild；
-2. 烧录 `Objects/ble_ping.hex` 到 **两块** PB-03；
+1. **Keil MDK5**：打开 `ble_ping.uvprojx` 并 Rebuild（产出 `Objects/ble_ping.hex`）；
+   **Linux GCC**：在本目录执行 `make -j`（或在仓库根目录执行 `make DEMO=ble_ping -j`），产出 `build/ble_ping.hex`；
+2. 将 `.hex` 烧录到 **两块** PB-03；
 3. 两块板使用同一固件，不需要改代码或换工程。
 
 命令行编译（可选）：
 
-```
+```bash
+# Keil MDK5
 UV4.exe -b ble_ping.uvprojx -j0 -o build.log
+# Linux GCC
+make -j
 ```
 
 资源占用（ARMCC V5.06，当前工程）：
@@ -295,6 +299,7 @@ AT+PING=100,137,8
 ```
 ble_ping/
 ├── ble_ping.uvprojx
+├── Makefile                      # Linux GCC 构建（基于 tools/gcc_build/）
 ├── main.c                     # 从 multiconn 裁剪：去掉 dbg_probe
 ├── scatter_load.sct           # ping 代码放入 ER_ROM_XIP
 ├── ram.ini

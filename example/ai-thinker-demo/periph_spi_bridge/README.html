@@ -58,6 +58,7 @@
     <div class="meta-item"><span class="meta-k">BLE</span><span class="meta-v">明文 8/8</span></div>
     <div class="meta-item"><span class="meta-k">主机</span><span class="meta-v">4 MHz</span></div>
     <div class="meta-item"><span class="meta-k">实测下行</span><span class="meta-v">约 100 kB/s</span></div>
+    <div class="meta-item"><span class="meta-k">构建</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
 <h2 id="zh-h-2">一、特性</h2>
@@ -124,9 +125,12 @@
 <tr><td>Flash 镜像</td><td>65,352 B（63.82 KB）</td></tr>
 <tr><td>SRAM <code>ER_IROM1</code></td><td>46,056 B，剩余约 13.0 KB</td></tr>
 </tbody></table></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>Keil MDK5 / ARMCC V5.06
-periph_spi_bridge.uvprojx  →  0 Error / 0 Warning
-spi_master_test.uvprojx    →  0 Error / 0 Warning</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code># Keil MDK5 / ARMCC V5.06
+periph_spi_bridge.uvprojx  →  Objects/periph_spi_bridge.hex
+spi_master_test.uvprojx    →  Objects/spi_master_test.hex
+
+# Linux GCC（arm-none-eabi-gcc）
+make -j                    →  build/periph_spi_bridge.hex（根目录：make DEMO=periph_spi_bridge -j）</code></pre></div>
 <h2 id="zh-h-8">七、完整文档</h2>
 <p>帧格式、主机时序、READY 细节、AT 命令、统计公式和已知限制见 <a href="README.zh-CN.md">README.zh-CN.md</a>；主机测试固件见 <a href="../spi_master_test/README.html">spi_master_test</a>。</p>
 
@@ -144,6 +148,7 @@ spi_master_test.uvprojx    →  0 Error / 0 Warning</code></pre></div>
     <div class="meta-item"><span class="meta-k">BLE</span><span class="meta-v">Plaintext 8/8</span></div>
     <div class="meta-item"><span class="meta-k">Master</span><span class="meta-v">4 MHz</span></div>
     <div class="meta-item"><span class="meta-k">Measured downlink</span><span class="meta-v">~100 kB/s</span></div>
+    <div class="meta-item"><span class="meta-k">Toolchain</span><span class="meta-v">Keil MDK5 + Linux GCC</span></div>
   </div>
 </div>
 <h2 id="en-h-2">Features</h2>

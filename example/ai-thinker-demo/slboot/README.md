@@ -10,7 +10,7 @@
 |------|-------------|
 | SDK | PHY62XX_SDK_3.1.5 (PHY6222 / PHY6252, PB-03 module) |
 | Example directory | `example/ai-thinker-demo/slboot` |
-| Project files | `slboot.uvprojx` (Keil MDK5)<br>`gcc/Makefile` (GCC) |
+| Project files | `slboot.uvprojx` (Keil MDK5)<br>`Makefile` (Linux GCC, recommended; legacy upstream `gcc/` kept for reference) |
 | Companion examples | [`../slb_ota`](../slb_ota/README.md) (PPSP OTA application)<br>[`../multiconn`](../multiconn/README.md) (UART Xmodem OTA application) |
 
 ---
@@ -68,7 +68,7 @@ Key project defines (`CFG_FLASH=512`, `CFG_OTA_BANK_MODE=OTA_SINGLE_BANK`, `USE_
 | `0x11002000`–`0x11002FFF` | `4 KB` | `OTAF_1st_BOOTINFO_ADDR` | 1st boot info / bootloader boot metadata |
 | `0x11003000`–`0x11003FFF` | `4 KB` | `OTAF_2nd_BOOTINFO_ADDR` | Application partition table (`0x11003FF0` = `OTAF_2nd_BOOT_FAST_BOOT` magic) |
 | `0x11011000`–`0x1101FFFF` | `60 KB` (`OTAF_APP_BANK_SIZE`) | `OTAF_APP_BANK_0_ADDR` | Stored SRAM application partitions (loaded by `ota_flash_load_app()`) |
-| `0x11020000`–... | `128 KB` (Keil) / `180 KB` (GCC) | Application XIP | Application XIP code (`ER_ROM_XIP` in `slb_ota` / `multiconn`) |
+| `0x11020000`–`0x1103FFFF` | `128 KB` | Application XIP | Application XIP code (`ER_ROM_XIP` in `slb_ota` / `multiconn`) |
 | `0x11055000`–`0x1107FFFF` | `172 KB` (`0x2B000`) | `SLB_EXCH_AREA_BASE` | SLB OTA Flash exchange area (`"OTAF"` header + partition table + image data) |
 
 > **These addresses must match the application's (`slb_ota` / `multiconn`) linker script.** When changing
@@ -95,11 +95,11 @@ slboot/
 │   ├── JUMP_TABLE
 │   ├── OTA_APP_LOADER
 │   └── OTA_SECTOR
-├── gcc/                    # GCC build: Makefile, slb_components.cflags/.mk,
-│                           # phy6222_slb_start.s, phy6222_slb_cstart.c, output/slboot.ihex
+├── gcc/                    # Legacy upstream GCC scripts (kept for reference)
 ├── slboot.uvprojx          # Keil project (builds Source/main.c + Source/slboot.c)
+├── Makefile                # Linux GCC build (recommended, via tools/gcc_build/)
 ├── scatter_load.sct        # Keil SRAM memory layout
-├── slb.ld / slb_xip.ld     # GCC linker scripts
+├── slb.ld / slb_xip.ld     # Legacy upstream GCC linker scripts
 ├── ram.ini                 # Debug initialisation script
 └── ooo_bin.py              # Hex parsing / packing helper
 ```
@@ -120,19 +120,18 @@ Open `slboot.uvprojx` and build (recommended); outputs:
 - `bin/slboot.hex` (`fromelf --i32combined`, ignored by `*.hex`)
 - `bin/ER_ROM_CODE`, `bin/JUMP_TABLE`, `bin/OTA_APP_LOADER`, `bin/OTA_SECTOR` (`fromelf --bin`)
 
-### GCC
+### Linux GCC (`arm-none-eabi-gcc`)
+
+Built on the shared `tools/gcc_build/` framework with the dedicated linker script `tools/gcc_build/linker/phy6222_slboot.ld` (1:1 aligned with `slboot.uvprojx` and `scatter_load.sct`, including `OTA_SECTOR` at `0x1FFFB300`, `OTA_APP_LOADER` + stack at `0x1FFFF400`, `CFG_QFN32`, and `DEBUG_INFO=0`):
 
 ```bash
-cd gcc
-make -j
+cd example/ai-thinker-demo/slboot
+make -j                   # or from repo root: make DEMO=slboot -j
 ```
 
-Outputs `gcc/output/slboot.elf`, `slboot.bin`, `slboot.ihex`, `slboot.asm`, and `gcc/build.map`.
+Outputs `build/slboot.elf`, `build/slboot.hex` (Keil-compatible multi-segment Intel HEX), and `build/slboot.map` (use `make bins` to export per-region binaries under `build/bin/`).
 
-> **GCC build caveats** (`gcc/Makefile` & `gcc/slb_components.cflags`):
-> - `Makefile` currently selects `slb_xip.ld` (which omits `.slbuffer` / `.slbloader` sections defined in `slb.ld`), and uses `-I$(PROJ_ROOT)/source` (lowercase, which fails on case-sensitive filesystems where the directory is `Source/`);
-> - `slb_components.cflags` sets `DEBUG_INFO=1` without `CFG_QFN32`, whereas Keil defines `DEBUG_INFO=0` and `CFG_QFN32`.
-> Prefer the Keil project unless maintaining the GCC build scripts.
+> Legacy upstream `gcc/Makefile` is kept for reference only; prefer the `Makefile` in this directory.
 
 ---
 

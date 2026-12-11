@@ -51,7 +51,7 @@
 ```
 
 > **约定**：`components/`、`lib/`、`misc/`、`_bld_script/` 以及 `example/` 下的原厂目录视为**只读**
-> （仅清理了原厂遗留的编译产物与压缩包），AI-Thinker 代码只放在 `example/ai-thinker-demo/` 内。
+> （仅清理了原厂遗留的编译产物与压缩包），AI-Thinker 应用代码集中在 `example/ai-thinker-demo/`，共享 Linux GCC 构建框架位于 `tools/gcc_build/` 与根目录 `Makefile`。
 > 这样可以随时与上游 SDK 做 diff 并平滑升级。
 
 ---
