@@ -122,10 +122,9 @@ make -j                   # 或在仓库根目录执行：make DEMO=slb_ota -j
 输出至 `build/`（已被 `.gitignore` 忽略）：
 
 - `build/slb_ota.elf`、`build/slb_ota.map`
-- `build/slb_ota.hex`（Keil 规范多段 Intel HEX）
-- `build/slb_ota.hex16`、`build/slb_ota_merged.hexf`
+- `build/slb_ota.hex`（Keil 规范多段 Intel HEX；`Makefile` 已设置 `PACK_PHY_OTA := 0`，不会错误合入原厂 `PB-03_v315_otaboot.hex`）
 
-> 原厂遗留的 `gcc/Makefile` 仅保留作参考，请优先使用本目录根目录的 `Makefile`。
+> 在 Linux 下可直接一键合并 `slboot` 并串口烧录：`make flash PORT=/dev/ttyUSB0`（或仓库根目录 `make flash DEMO=slb_ota PORT=/dev/ttyUSB0`）。原厂遗留的 `gcc/Makefile` 仅保留作参考，请优先使用本目录根目录的 `Makefile`。
 
 ---
 

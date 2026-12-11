@@ -15,6 +15,7 @@ ROOT        := ../../..
 
 BLE_ROLE    := peripheral
 OTA_MODE    := phy_ota
+MON_BAUD    ?= 1000000
 SLEEP       ?= 1
 USE_FS      := 0
 DEBUG_INFO  ?= 1

@@ -8,6 +8,8 @@ ROOT            := ../../..
 
 BLE_ROLE        := multi
 OTA_MODE        := slb_ota
+FLASH_BOOT      ?= ../slboot/build/slboot.hex
+MON_BAUD        ?= 1000000
 SLEEP           ?= 0
 USE_FS          := 1
 DEBUG_INFO      ?= 3

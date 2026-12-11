@@ -103,8 +103,8 @@
 <h3 id="zh-h-8">Linux GCC（<code>arm-none-eabi-gcc</code>）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd example/ai-thinker-demo/slb_ota
 make -j                   # 或在仓库根目录执行：make DEMO=slb_ota -j</code></pre></div>
-<p>基于 <code>tools/gcc_build/</code>（与 <code>slb_ota.uvprojx</code> / <code>scatter_load.sct</code> 1:1 对齐，默认开启 <code>PHY_OTA_ENABLE</code> 与 <code>PWR_MODE_SLEEP</code>），输出 <code>build/slb_ota.elf</code>、<code>build/slb_ota.hex</code>、<code>build/slb_ota.hex16</code>、<code>build/slb_ota_merged.hexf</code> 及 <code>build/slb_ota.map</code>。</p>
-<div class="callout callout-info">原厂遗留的 <code>gcc/Makefile</code> 仅保留作参考，请优先使用本目录根目录的 <code>Makefile</code>。</div>
+<p>基于 <code>tools/gcc_build/</code>（与 <code>slb_ota.uvprojx</code> / <code>scatter_load.sct</code> 1:1 对齐，默认开启 <code>PHY_OTA_ENABLE</code> 与 <code>PWR_MODE_SLEEP</code>，且已设 <code>PACK_PHY_OTA := 0</code> 避免错误合入原厂 <code>PB-03_v315_otaboot.hex</code>），输出 <code>build/slb_ota.elf</code>、<code>build/slb_ota.hex</code> 及 <code>build/slb_ota.map</code>。</p>
+<div class="callout callout-info">Linux 下可执行 <code>make flash PORT=/dev/ttyUSB0</code>（或根目录 <code>make flash DEMO=slb_ota PORT=/dev/ttyUSB0</code>）自动编译并合入 <code>slboot</code> 一键串口烧录。原厂遗留的 <code>gcc/Makefile</code> 仅保留作参考，请优先使用本目录根目录的 <code>Makefile</code>。</div>
 <hr />
 <h2 id="zh-h-9">六、烧录与升级流程</h2>
 <ol><li><strong>首次烧录</strong>：先烧 <a href="../slboot/README.html"><code>../slboot</code></a>，再烧本应用（使用 PHY62xx 下载工具，按 SLB 分区烧录）。</li><li><strong>后续升级</strong>：按以下流程自动完成
@@ -196,8 +196,8 @@ make -j                   # 或在仓库根目录执行：make DEMO=slb_ota -j</
 <h3 id="en-h-8">Linux GCC (<code>arm-none-eabi-gcc</code>)</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>cd example/ai-thinker-demo/slb_ota
 make -j                   # or from repo root: make DEMO=slb_ota -j</code></pre></div>
-<p>Built on <code>tools/gcc_build/</code> (1:1 aligned with <code>slb_ota.uvprojx</code> / <code>scatter_load.sct</code>, with <code>PHY_OTA_ENABLE</code> and <code>PWR_MODE_SLEEP</code> enabled by default). Outputs <code>build/slb_ota.elf</code>, <code>build/slb_ota.hex</code>, <code>build/slb_ota.hex16</code>, <code>build/slb_ota_merged.hexf</code>, and <code>build/slb_ota.map</code>.</p>
-<div class="callout callout-info">Legacy upstream <code>gcc/Makefile</code> is kept for reference only; prefer the <code>Makefile</code> in this directory.</div>
+<p>Built on <code>tools/gcc_build/</code> (1:1 aligned with <code>slb_ota.uvprojx</code> / <code>scatter_load.sct</code>, with <code>PHY_OTA_ENABLE</code> and <code>PWR_MODE_SLEEP</code> enabled by default and <code>PACK_PHY_OTA := 0</code> so it never mistakenly bundles vendor <code>PB-03_v315_otaboot.hex</code>). Outputs <code>build/slb_ota.elf</code>, <code>build/slb_ota.hex</code>, and <code>build/slb_ota.map</code>.</p>
+<div class="callout callout-info">On Linux, run <code>make flash PORT=/dev/ttyUSB0</code> (or <code>make flash DEMO=slb_ota PORT=/dev/ttyUSB0</code> from repo root) to auto-build and merge <code>slboot</code> for one-shot UART flashing. Legacy upstream <code>gcc/Makefile</code> is kept for reference only; prefer the <code>Makefile</code> in this directory.</div>
 <hr />
 <h2 id="en-h-9">6. Flashing and Upgrade Flow</h2>
 <ol><li><strong>First flash</strong>: flash <a href="../slboot/README.html"><code>../slboot</code></a> first, then this application (with the PHY62xx download tool, following the SLB partitions).</li><li><strong>Subsequent upgrades</strong>: handled automatically by this flow

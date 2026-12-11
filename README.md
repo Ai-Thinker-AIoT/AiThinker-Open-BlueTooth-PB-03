@@ -105,13 +105,15 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 All 8 AI-Thinker examples support out-of-the-box Linux GCC builds via the modular framework under [tools/gcc_build/](tools/gcc_build/README.md) (leaves `components/`, `lib/`, `misc/` completely untouched and automatically normalizes Keil `lib/*.lib`):
 
 ```bash
-make all-demos -j               # Build all 8 demos at once
-make DEMO=low_power_adv -j      # Build a single demo (or: cd example/ai-thinker-demo/<demo> && make -j)
-make clean-all                  # Clean all demo build/ directories
+make all-demos -j                                   # Build all 8 demos at once
+make DEMO=low_power_adv -j                          # Build a single demo (or: cd example/ai-thinker-demo/<demo> && make -j)
+make flash DEMO=low_power_adv PORT=/dev/ttyUSB0     # Linux UART ISP flash (SLB demos auto-merge slboot)
+make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0   # Open serial log monitor
+make clean-all                                      # Clean all demo build/ directories
 ```
 
-- Requires `arm-none-eabi-gcc`, `make`, `python3`, and `awk` (auto-detects `PATH` or `~/.local/bin/`, or override with `CROSS_COMPILE=...`).
-- Outputs go to each demo's `build/` directory: Keil-compatible multi-segment `.hex` (and for `PHY_OTA_ENABLE` demos such as `low_power_adv` and `slb_ota`, also BLE OTA `.hex16` and single-file Bootloader + App `_merged.hexf`).
+- Requires `arm-none-eabi-gcc`, `make`, `python3`, and `awk` (auto-detects `PATH` or `~/.local/bin/`, or override with `CROSS_COMPILE=...`); UART flashing/monitoring requires `pip install pyserial`.
+- Outputs go to each demo's `build/` directory: Keil-compatible multi-segment `.hex` (`low_power_adv` with PhyPlus original OTA also auto-emits BLE OTA `.hex16` and single-file `_merged.hexf` bundled with `PB-03_v315_otaboot.hex`; SLB OTA demos `slb_ota` / `multiconn` emit `.hex` and auto-merge `slboot` during `make flash`). See [example/ai-thinker-demo/README.md](example/ai-thinker-demo/README.md) for the OTA scheme selection guide.
 
 ---
 

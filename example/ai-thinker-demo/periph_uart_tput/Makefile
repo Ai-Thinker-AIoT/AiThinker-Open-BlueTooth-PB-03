@@ -8,6 +8,7 @@ ROOT            := ../../..
 
 BLE_ROLE        := peripheral
 OTA_MODE        := none
+MON_BAUD        ?= 1000000
 SLEEP           ?= 0
 USE_FS          := 0
 DEBUG_INFO      ?= 1

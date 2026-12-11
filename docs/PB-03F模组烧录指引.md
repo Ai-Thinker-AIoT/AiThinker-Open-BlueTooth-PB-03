@@ -11,7 +11,7 @@
 
 ## 一、前言与适用范围
 
-本文档用于指导 **PB-03 / PB-03F** 蓝牙模组（基于 Phyplus **PHY6222 / PHY6252** 芯片）通过 **UART 串口** 使用原厂烧录上位机 **PhyPlusKit** 进行固件烧录与升级，适用于以下场景：
+本文档用于指导 **PB-03 / PB-03F** 蓝牙模组（基于 Phyplus **PHY6222 / PHY6252** 芯片）通过 **UART 串口** 进行固件烧录与升级，支持 **Windows（PhyPlusKit 图形界面）** 与 **Linux（仓库内置 `flash_phy6222.py` / `make flash` 命令行）** 两种方式，适用于以下场景：
 
 - **非开发板裸模组用户**：直接通过 USB 转 TTL 串口工具飞线连接模组引脚进行烧录；
 - **开发板 / SDK 开发用户**：将编译生成的 `.hex` 或合并后的 `.hexf` 固件首次烧录到模组中。
@@ -131,7 +131,46 @@ PHY6222 / PB-03F 模组需要通过串口持续接收特定握手指令 `UXTDWU`
 
 ---
 
-## 五、常见问题（FAQ）
+## 五、Linux 命令行串口烧录（免 PhyPlusKit）
+
+Linux 开发环境无需切换到 Windows，可使用仓库内置的 [`tools/gcc_build/tools/flash_phy6222.py`](../tools/gcc_build/tools/flash_phy6222.py)（与根 `Makefile` 的 `make flash` / `make monitor` / `make chipinfo` 联动）完成 **编译 → 烧录 → 看日志** 闭环。硬件接线与 **2.2 节**完全一致（3.3V、`TXD↔RXD` 交叉、共地）。
+
+### 5.1 环境准备
+
+```bash
+pip install pyserial
+# 若提示 /dev/ttyUSB0 权限不足，可将当前用户加入 dialout 组后重新登录：
+sudo usermod -aG dialout $USER
+```
+
+### 5.2 一键编译并烧录
+
+```bash
+# 1) PhyPlus 原厂 OTA 示例（直接烧录 build/low_power_adv_merged.hexf）
+make flash DEMO=low_power_adv PORT=/dev/ttyUSB0
+
+# 2) SLB OTA 示例（自动编译并合入 slboot + App 一次烧录）
+make flash DEMO=slb_ota PORT=/dev/ttyUSB0
+make flash DEMO=multiconn PORT=/dev/ttyUSB0
+
+# 3) 独立应用示例（自动生成 0x11002000 引导头并烧录）
+make flash DEMO=periph_uart_tput PORT=/dev/ttyUSB0
+
+# 4) 烧录完成后打开串口日志监视器（自动匹配该例程默认波特率）
+make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0
+
+# 5) 仅检测芯片版本与 Flash ID
+make chipinfo PORT=/dev/ttyUSB0
+```
+
+操作流程：
+1. 执行命令后终端提示 `Sending UXTDWU... Please power-cycle or press RESET on the PB-03 module now.`；
+2. 拔插一次模组 `VDD`/`GND`（或按复位键），脚本自动捕获 `cmd>>:`、读取芯片/Flash ID、擦除目标扇区、写入并校验所有分块，最后发送 `reset` 启动固件；
+3. **默认保护出厂参数**：脚本自动解锁 Flash 并按 4 KB 扇区擦除，**不会触碰 `0x11004000` 处的出厂 MAC 地址、RF 频偏与晶振负载电容校准值**；如需整片 512 KB 擦除，可附加 `ERASE_ALL=1`（或 `--erase-all`）。
+
+---
+
+## 六、常见问题（FAQ）
 
 ### Q1：模块无法进入烧录模式（一直打印 `UART TX ASCII: UXTDWU`，始终不出现 `cmd>>:`）
 
@@ -161,8 +200,9 @@ PHY6222 / PB-03F 模组需要通过串口持续接收特定握手指令 `UXTDWU`
 
 ---
 
-## 六、相关文档
+## 七、相关文档
 
 - SDK 总览与构建说明：[README.zh-CN.md](../README.zh-CN.md)
-- AI-Thinker 示例总览：[example/ai-thinker-demo/README.zh-CN.md](../example/ai-thinker-demo/README.zh-CN.md)
+- AI-Thinker 示例与 OTA 选型总览：[example/ai-thinker-demo/README.zh-CN.md](../example/ai-thinker-demo/README.zh-CN.md)
+- Linux GCC 构建与烧录框架：[tools/gcc_build/README.md](../tools/gcc_build/README.md)
 - SLB Bootloader 分区与烧录顺序：[example/ai-thinker-demo/slboot/README.zh-CN.md](../example/ai-thinker-demo/slboot/README.zh-CN.md)

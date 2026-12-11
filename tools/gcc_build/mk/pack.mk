@@ -4,7 +4,16 @@
 # =============================================================================
 
 PACK_TOOL   := $(GCC_BUILD_DIR)/tools/pack_phyplus_ota.py
+FLASH_TOOL  := $(GCC_BUILD_DIR)/tools/flash_phy6222.py
 BOOT_HEX    ?= $(GCC_BUILD_DIR)/bootloader/PB-03_v315_otaboot.hex
+
+# Decouple PHY_OTA_ENABLE macro from automatic PhyPlus PB-03_v315_otaboot.hex
+# packaging: demos using slboot + PPSP (e.g. slb_ota) set PACK_PHY_OTA := 0.
+ifeq ($(OTA_MODE),phy_ota)
+PACK_PHY_OTA ?= 1
+else
+PACK_PHY_OTA ?= 0
+endif
 
 ELF_OUT     := $(BUILD_DIR)/$(TARGET).elf
 RAW_HEX_OUT := $(BUILD_DIR)/$(TARGET)_raw.hex
@@ -14,14 +23,32 @@ HEXF_OUT    := $(BUILD_DIR)/$(TARGET)_merged.hexf
 ASM_OUT     := $(BUILD_DIR)/$(TARGET).asm
 
 ALL_TARGETS := $(HEX_OUT)
-ifeq ($(OTA_MODE),phy_ota)
+ifeq ($(PACK_PHY_OTA),1)
 ALL_TARGETS += $(HEX16_OUT)
 ifneq ($(wildcard $(BOOT_HEX)),)
 ALL_TARGETS += $(HEXF_OUT)
 endif
 endif
 
-.PHONY: hex16 hexf asm bins memreport
+# Linux UART ISP flashing / monitor defaults
+PORT        ?=
+BAUD        ?= 115200
+MON_BAUD    ?= 115200
+ERASE_ALL   ?= 0
+FLASH_BOOT  ?=
+FLASH_FLAGS ?=
+
+ifeq ($(PACK_PHY_OTA),1)
+ifneq ($(wildcard $(BOOT_HEX)),)
+FLASH_IMAGE ?= $(HEXF_OUT)
+else
+FLASH_IMAGE ?= $(HEX_OUT)
+endif
+else
+FLASH_IMAGE ?= $(HEX_OUT)
+endif
+
+.PHONY: hex16 hexf asm bins memreport flash erase chipinfo monitor
 
 hex16: $(HEX16_OUT)
 
@@ -69,3 +96,43 @@ memreport: $(ELF_OUT)
 	@echo "=== Memory Sections ($(ELF_OUT)) ==="
 	$(Q)$(SIZE) --format=sysv --radix=16 $< | awk 'NR<=2 || /^\.(jump_table|global_config|er_rom_xip|er_irom1|er_irom2|er_rom_code|ota_sector|ota_app_loader|bss|stack)/ { print }'
 	$(Q)$(SIZE) --format=berkeley $<
+
+# Linux UART ISP flashing (smart 4 KB sector erase preserves 0x11004000 MAC/RF trim)
+flash: all
+	@if [ -n "$(FLASH_BOOT)" ] && [ ! -f "$(FLASH_BOOT)" ] && [ "$(FLASH_BOOT)" = "../slboot/build/slboot.hex" ]; then \
+		echo "[BOOT] Building companion slboot first..."; \
+		$(MAKE) -C ../slboot; \
+	fi
+	@if [ -z "$(PORT)" ] && [ -z "$(findstring --dry-run,$(FLASH_FLAGS))" ]; then \
+		echo "Error: PORT is required (e.g. make flash PORT=/dev/ttyUSB0)" >&2; \
+		exit 1; \
+	fi
+	$(Q)$(PYTHON) $(FLASH_TOOL) flash $(FLASH_IMAGE) \
+		$(if $(PORT),-p $(PORT),) \
+		-b $(BAUD) \
+		$(if $(FLASH_BOOT),--boot $(FLASH_BOOT),) \
+		$(if $(filter 1,$(ERASE_ALL)),--erase-all,) \
+		$(FLASH_FLAGS)
+
+chipinfo:
+	@if [ -z "$(PORT)" ]; then \
+		echo "Error: PORT is required (e.g. make chipinfo PORT=/dev/ttyUSB0)" >&2; \
+		exit 1; \
+	fi
+	$(Q)$(PYTHON) $(FLASH_TOOL) info -p $(PORT) $(FLASH_FLAGS)
+
+erase:
+	@if [ -z "$(PORT)" ]; then \
+		echo "Error: PORT is required (e.g. make erase PORT=/dev/ttyUSB0)" >&2; \
+		exit 1; \
+	fi
+	$(Q)$(PYTHON) $(FLASH_TOOL) erase -p $(PORT) \
+		$(if $(filter 1,$(ERASE_ALL)),--all,) \
+		$(FLASH_FLAGS)
+
+monitor:
+	@if [ -z "$(PORT)" ]; then \
+		echo "Error: PORT is required (e.g. make monitor PORT=/dev/ttyUSB0)" >&2; \
+		exit 1; \
+	fi
+	$(Q)$(PYTHON) $(FLASH_TOOL) monitor -p $(PORT) -b $(MON_BAUD)

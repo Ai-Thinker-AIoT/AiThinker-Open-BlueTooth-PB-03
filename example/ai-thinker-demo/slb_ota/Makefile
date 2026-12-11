@@ -8,6 +8,11 @@ ROOT        := ../../..
 
 BLE_ROLE    := peripheral
 OTA_MODE    := phy_ota
+# slb_ota defines PHY_OTA_ENABLE to register PPSP (0xFEB3), NOT PhyPlus internal-flash OTA;
+# skip PB-03_v315_otaboot.hex bundling and pair with slboot when flashing via `make flash`.
+PACK_PHY_OTA := 0
+FLASH_BOOT  ?= ../slboot/build/slboot.hex
+MON_BAUD    ?= 115200
 SLEEP       ?= 1
 USE_FS      := 0
 DEBUG_INFO  ?= 1

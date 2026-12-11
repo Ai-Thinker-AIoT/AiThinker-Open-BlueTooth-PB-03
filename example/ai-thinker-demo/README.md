@@ -44,7 +44,28 @@ low_power_adv ──PhyPlus OTA────► OTA_internal_flash (PB-03_v315_ot
 - Both applications write the new image into the SLB exchange area and set the `"OTAF"` flag, then soft-reset; `slboot` performs the move on the next boot.
 - First-time flashing always needs `slboot` plus the application (see each demo's README for the partition layout).
 
-## 3. Choosing a Demo
+## 3. OTA Scheme Comparison & Selection
+
+This repository provides **two distinct, non-interchangeable OTA architectures** for PB-03 (PHY6222 / 512 KB Flash). Choose one based on your product requirements:
+
+| Aspect | PhyPlus Original Internal-Flash OTA | SLB OTA (BLE PPSP) | SLB OTA (UART Xmodem) |
+|--------|-------------------------------------|--------------------|-----------------------|
+| **Reference demo** | `low_power_adv` | `slb_ota` + `slboot` | `multiconn` + `slboot` |
+| **Bootloader** | `PB-03_v315_otaboot.hex` (prebuilt vendor `OTA_internal_flash` with standalone BLE OTA stack) | `slboot` (source in `example/ai-thinker-demo/slboot/`, lightweight mover only, no BLE stack) | Same (`slboot`) |
+| **Upgrade channel / service** | App enters bootloader on OTA command; bootloader advertises and receives firmware (OTA Service `5833FF01-…`) | App receives firmware in the background over GATT **PPSP (`0xFEB3`)** | App receives firmware over UART `AT+UARTOTA` + Xmodem-1K |
+| **Flash layout & exchange area** | 512 KB single-bank: `0x11002000` 1st bootinfo, `0x11003000` 2nd bootinfo, `0x11011000` App SRAM (60 KB), `0x11020000` App XIP; **no 172 KB exchange area overhead** | Same running layout + **`0x11055000`–`0x1107FFFF` (172 KB) SLB exchange area**; full-image CRC16 + `"OTAF"` flag, then soft-reset into `slboot` to apply | Same (writes to `0x11055000` SLB exchange area + `"OTAF"` flag) |
+| **Power-loss resilience** | Power loss while overwriting app stays in bootloader (recoverable by re-flashing via PhyPlus OTA App) | Running app is untouched during transfer; failed/aborted transfers discard the exchange area and **keep the old firmware running** | Same (old firmware remains intact until apply) |
+| **Upgrade package & tool** | `.hex16` (`<= 16 KB` chunks), using vendor PhyPlus BLE OTA App / WeChat mini-program | SLB exchange image, using a mobile PPSP (`0xFEB3`) OTA tool | `*_ota.bin` (CRC16 + 16 KB chunks), using [`multiconn/ota.py`](multiconn/ota.py) |
+| **Linux GCC outputs** | Auto-emits `.hex` / `.hex16` / `_merged.hexf` (bundled with `PB-03_v315_otaboot.hex`) | Emits `.hex` (`PACK_PHY_OTA := 0`, does not bundle vendor otaboot) | Emits `.hex` |
+| **Linux one-shot initial flash** | `make flash DEMO=low_power_adv PORT=/dev/ttyUSB0` (flashes `_merged.hexf`) | `make flash DEMO=slb_ota PORT=/dev/ttyUSB0` (auto-builds & merges `slboot`) | `make flash DEMO=multiconn PORT=/dev/ttyUSB0` (auto-builds & merges `slboot`) |
+
+**Selection guidance:**
+
+- **Choose PhyPlus Original OTA (`low_power_adv`)** if you only need phone-direct BLE OTA with the vendor app, prefer zero custom bootloader maintenance, and want to keep the full Flash space without reserving a 172 KB exchange area.
+- **Choose SLB OTA (`slboot` + `slb_ota` / `multiconn`)** if you need background download with zero downtime on aborted transfers, host-MCU firmware upgrade over UART/SPI, or custom version/encryption verification inside the bootloader.
+- **Do not mix bootloaders**: `PB-03_v315_otaboot.hex` and `slboot` are not interchangeable. Although `slb_ota` reuses the `PHY_OTA_ENABLE` macro to enable PPSP registration, it must be paired with `slboot` (`PACK_PHY_OTA := 0` in its `Makefile`).
+
+## 4. Choosing a Demo
 
 | If you want to... | Start with |
 |-------------------|------------|
@@ -57,7 +78,7 @@ low_power_adv ──PhyPlus OTA────► OTA_internal_flash (PB-03_v315_ot
 | Add BLE OTA (PPSP) to a peripheral application | `slb_ota` (+ `slboot`) |
 | Understand or modify the SLB boot / upgrade logic | `slboot` |
 
-## 4. Conventions
+## 5. Conventions
 
 - Keep each demo at `example/ai-thinker-demo/<demo>/` (3 levels); do not nest deeper, or the relative paths (`..\..\..\components\...`) in the project files break.
 - Put new application code under each demo's `source/user_define/`; do not modify SDK sources under `components/`.

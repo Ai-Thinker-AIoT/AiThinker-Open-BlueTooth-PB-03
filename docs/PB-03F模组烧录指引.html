@@ -54,7 +54,7 @@
   <div class="hero-meta">
     <div class="meta-item"><span class="meta-k">适用模组</span><span class="meta-v">PB-03 / PB-03F</span></div>
     <div class="meta-item"><span class="meta-k">芯片</span><span class="meta-v">PHY6222 / PHY6252</span></div>
-    <div class="meta-item"><span class="meta-k">烧录工具</span><span class="meta-v">PhyPlusKit</span></div>
+    <div class="meta-item"><span class="meta-k">烧录工具</span><span class="meta-v">PhyPlusKit · Linux CLI</span></div>
     <div class="meta-item"><span class="meta-k">握手字</span><span class="meta-v"><code>UXTDWU</code></span></div>
     <div class="meta-item"><span class="meta-k">电平</span><span class="meta-v">3.3V TTL</span></div>
   </div>
@@ -121,7 +121,16 @@
 <p>烧录完成后：</p>
 <ol><li>点击工具中的 <strong><code>Disconnect</code></strong>（或关闭串口），释放串口占用；</li><li>对模组进行一次<strong>断电重新上电</strong>（拔插一次 <code>VDD</code> 或 <code>GND</code>），模组即可退出烧录模式并开始运行新烧录的固件。</li></ol>
 <hr />
-<h2 id="zh-h-13">五、常见问题（FAQ）</h2>
+<h2 id="zh-h-linux">五、Linux 命令行串口烧录（免 PhyPlusKit）</h2>
+<p>Linux 开发环境可直接使用仓库内置的 <code>tools/gcc_build/tools/flash_phy6222.py</code> 与根目录 <code>Makefile</code> 完成<strong>编译 → 烧录 → 看日志</strong>闭环（接线与 2.2 节完全一致，需先执行 <code>pip install pyserial</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>make flash DEMO=low_power_adv PORT=/dev/ttyUSB0     # 直接烧录 _merged.hexf
+make flash DEMO=slb_ota PORT=/dev/ttyUSB0           # 自动编译并合入 slboot + App
+make flash DEMO=periph_uart_tput PORT=/dev/ttyUSB0  # 独立 .hex 自动合成 0x11002000 引导头
+make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0   # 按例程默认波特率打开日志监视器
+make chipinfo PORT=/dev/ttyUSB0                     # 仅读取芯片版本与 Flash ID</code></pre></div>
+<div class="callout callout-info"><strong>默认保护出厂参数</strong>：脚本在终端发送 <code>UXTDWU</code> 时拔插一次 <code>VDD</code>/<code>GND</code> 即可自动握手；默认自动解锁 Flash 并仅按 4 KB 扇区擦除，<strong>保留 <code>0x11004000</code> 处的出厂 MAC 与 RF/晶振校准值</strong>（如需全片擦除可加 <code>ERASE_ALL=1</code>）。</div>
+<hr />
+<h2 id="zh-h-13">六、常见问题（FAQ）</h2>
 <h3 id="zh-h-14">Q1：模块无法进入烧录模式（一直打印 <code>UART TX ASCII: UXTDWU</code>，始终不出现 <code>cmd&gt;&gt;:</code>）</h3>
 <p><strong>可能原因与排查方法：</strong></p>
 <ol><li><strong>供电不足</strong>：不同厂家 USB 转 TTL 模块的 3.3V 引脚输出电流能力差异较大，部分转接板无法满足模组瞬间启动电流。<strong>建议使用外部 3.3V DC 直流稳压电源给模组供电，同时将外部电源的 <code>GND</code> 与 USB 转 TTL 的 <code>GND</code> 共地连接。</strong></li><li><strong>串口线序接反或接触不良</strong>：确认 USB 转 TTL 的 <code>TXD</code> 接模组 <code>RXD</code>，<code>RXD</code> 接模组 <code>TXD</code>，并检查杜邦线是否松动。</li><li><strong>复位时机不对</strong>：必须先在 <code>PhyPlusKit</code> 中选好 <code>UXTDWU</code> 并点击 <code>Connect</code>（观察到 Log 正在连续打印 <code>UXTDWU</code>），<strong>然后再拔插模组 <code>GND</code>/<code>VDD</code> 进行上电复位</strong>。</li><li><strong>波特率选项错误</strong>：确认 <code>Baud Rate</code> 选择的是 <code>UXTDWU</code> 而非 <code>115200</code> 等固定波特率。</li></ol>
@@ -135,7 +144,7 @@
 <p><strong>可能原因与排查方法：</strong></p>
 <ol><li><strong>未重新上电退出烧录模式</strong>：烧录完成后需断电重连一次 <code>VDD</code>/<code>GND</code> 使芯片正常启动。</li><li><strong>缺少 Bootloader（针对 SLB OTA 固件）</strong>：如果烧录的是 <code>multiconn</code> 或 <code>slb_ota</code> 等依赖 <code>slboot</code> 的应用固件，请确认已烧录 <code>slboot</code> 或使用包含 <code>slboot</code> 的合并固件。</li></ol>
 <hr />
-<h2 id="zh-h-18">六、相关文档</h2>
+<h2 id="zh-h-18">七、相关文档</h2>
 <ul><li>SDK 总览与构建说明：<a href="../README.html">README.zh-CN.md</a></li><li>AI-Thinker 示例总览：<a href="../example/ai-thinker-demo/README.html">example/ai-thinker-demo/README.zh-CN.md</a></li><li>SLB Bootloader 分区与烧录顺序：<a href="../example/ai-thinker-demo/slboot/README.html">example/ai-thinker-demo/slboot/README.zh-CN.md</a></li></ul>
         </div>
         <div data-lang="en" id="doc-en">
@@ -146,7 +155,7 @@
   <div class="hero-meta">
     <div class="meta-item"><span class="meta-k">Module</span><span class="meta-v">PB-03 / PB-03F</span></div>
     <div class="meta-item"><span class="meta-k">SoC</span><span class="meta-v">PHY6222 / PHY6252</span></div>
-    <div class="meta-item"><span class="meta-k">Tool</span><span class="meta-v">PhyPlusKit</span></div>
+    <div class="meta-item"><span class="meta-k">Tool</span><span class="meta-v">PhyPlusKit · Linux CLI</span></div>
     <div class="meta-item"><span class="meta-k">Handshake</span><span class="meta-v"><code>UXTDWU</code></span></div>
     <div class="meta-item"><span class="meta-k">Level</span><span class="meta-v">3.3V TTL</span></div>
   </div>
@@ -212,7 +221,16 @@
 <h3 id="en-h-12">4.5 Reset &amp; Run</h3>
 <ol><li>Click <strong><code>Disconnect</code></strong> (or close the serial port in PhyPlusKit) to release the COM port.</li><li><strong>Power-cycle</strong> the module (<code>VDD</code> or <code>GND</code>) once to exit download mode and boot the newly flashed firmware.</li></ol>
 <hr />
-<h2 id="en-h-13">5. Troubleshooting (FAQ)</h2>
+<h2 id="en-h-linux">5. Linux CLI UART Flashing (No PhyPlusKit Needed)</h2>
+<p>On Linux, use the built-in <code>tools/gcc_build/tools/flash_phy6222.py</code> and root <code>Makefile</code> for a complete <strong>build → flash → monitor</strong> workflow (same wiring as Section 2.2; install <code>pyserial</code> via <code>pip install pyserial</code>):</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>make flash DEMO=low_power_adv PORT=/dev/ttyUSB0     # Flashes _merged.hexf directly
+make flash DEMO=slb_ota PORT=/dev/ttyUSB0           # Auto-builds &amp; merges slboot + App
+make flash DEMO=periph_uart_tput PORT=/dev/ttyUSB0  # Standalone .hex with auto 0x11002000 bootinfo
+make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0   # UART monitor at demo's default baud
+make chipinfo PORT=/dev/ttyUSB0                     # Probe chip revision &amp; Flash ID</code></pre></div>
+<div class="callout callout-info"><strong>Factory calibration protected</strong>: Power-cycle <code>VDD</code>/<code>GND</code> when prompted with <code>UXTDWU</code>; default Flash unlock + 4 KB sector erase <strong>preserves the factory MAC and RF/XTAL trim at <code>0x11004000</code></strong> (pass <code>ERASE_ALL=1</code> for a full 512 KB wipe).</div>
+<hr />
+<h2 id="en-h-13">6. Troubleshooting (FAQ)</h2>
 <h3 id="en-h-14">Q1: Module fails to enter download mode (keeps printing <code>UART TX ASCII: UXTDWU</code> without <code>cmd&gt;&gt;:</code>)</h3>
 <ul><li><strong>Insufficient power</strong>: Many USB-to-TTL 3.3V pins cannot supply enough peak current. Power the module from an <strong>external 3.3V DC supply</strong> and <strong>connect its <code>GND</code> to the USB-to-TTL <code>GND</code></strong>.</li><li><strong>Swapped TX/RX or loose wires</strong>: Ensure adapter <code>TXD</code> → module <code>RXD</code> and adapter <code>RXD</code> → module <code>TXD</code>.</li><li><strong>Reset timing</strong>: Click <code>Connect</code> first so <code>UXTDWU</code> is actively transmitting, <em>then</em> power-cycle <code>GND</code>/<code>VDD</code>.</li><li><strong>Wrong baud rate</strong>: Make sure <code>Baud Rate</code> is set to <code>UXTDWU</code> before clicking <code>Connect</code>.</li></ul>
 <h3 id="en-h-15">Q2: Flashing stalls or times out midway</h3>
@@ -222,7 +240,7 @@
 <h3 id="en-h-17">Q4: Write succeeds, but the module does not run the new firmware</h3>
 <ul><li><strong>Not power-cycled</strong>: Power-cycle the module after flashing to exit ROM download mode.</li><li><strong>Missing bootloader (SLB OTA firmware)</strong>: If flashing <code>multiconn</code> or <code>slb_ota</code>, ensure <code>slboot</code> is flashed first or included in a merged <code>.hexf</code> image.</li></ul>
 <hr />
-<h2 id="en-h-18">6. Related Documentation</h2>
+<h2 id="en-h-18">7. Related Documentation</h2>
 <ul><li>SDK Overview &amp; Build Guide: <a href="../README.html">README.md</a></li><li>AI-Thinker Examples Overview: <a href="../example/ai-thinker-demo/README.html">example/ai-thinker-demo/README.md</a></li><li>SLB Bootloader Partitions &amp; Flashing Order: <a href="../example/ai-thinker-demo/slboot/README.html">example/ai-thinker-demo/slboot/README.md</a></li></ul>
         </div>
       </article>

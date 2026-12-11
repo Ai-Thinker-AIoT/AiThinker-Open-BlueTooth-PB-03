@@ -44,7 +44,28 @@ low_power_adv ──PhyPlus 原厂 OTA──► OTA_internal_flash（PB-03_v315_
 - 两个应用都把新镜像写入 SLB 交换区并打上 `"OTAF"` 标记，然后软复位；`slboot` 在下次启动时完成搬移；
 - **首次烧录**都必须是 `slboot` + 应用（分区布局见各示例的 README）。
 
-## 三、如何选择
+## 三、两套 OTA 方案对比与选型
+
+PB-03（PHY6222 / 512 KB Flash）在本仓库中提供**两套架构不同、不可混用的 OTA 方案**，请按业务需求选择其一：
+
+| 对比维度 | PhyPlus 原厂内部 Flash OTA | SLB OTA（BLE PPSP） | SLB OTA（UART Xmodem） |
+|----------|----------------------------|---------------------|------------------------|
+| **代表例程** | `low_power_adv` | `slb_ota` + `slboot` | `multiconn` + `slboot` |
+| **Bootloader** | `PB-03_v315_otaboot.hex`（原厂预编译 `OTA_internal_flash`，含独立 BLE OTA 协议栈） | `slboot`（源码在 `example/ai-thinker-demo/slboot/`，纯搬移引导，不含 BLE） | 同左（`slboot`） |
+| **升级通道 / 服务** | 应用收到 OTA 命令后切入 Bootloader，由 Bootloader 独立广播并接收固件（OTA Service `5833FF01-…`） | 应用运行态通过 GATT **PPSP 服务（`0xFEB3`）** 后台接收固件 | 应用运行态通过串口 `AT+UARTOTA` + Xmodem-1K 接收固件 |
+| **Flash 布局与交换区** | 512 KB Single-Bank：`0x11002000` 一级引导、`0x11003000` 二级引导、`0x11011000` App SRAM（60 KB）、`0x11020000` App XIP；**不占 172 KB 交换区** | 同左侧运行区 + **`0x11055000`–`0x1107FFFF`（172 KB）SLB 交换区**；整包 CRC16 通过并写 `"OTAF"` 后软复位由 `slboot` 搬移 | 同左（写入 `0x11055000` SLB 交换区 + `"OTAF"` 标记） |
+| **传输中断容错** | 擦写运行区期间掉电会停留在 Bootloader（仍可通过原厂 OTA App 重刷恢复） | 传输期间旧固件完全未动，中断/校验失败直接丢弃交换区，**无缝回退旧版本** | 同左（搬移前旧固件完整保留） |
+| **升级包与工具** | `.hex16`（`<= 16 KB` 分段），使用原厂 PhyPlus BLE OTA App / 微信小程序 | SLB 交换区镜像，使用支持 PPSP（`0xFEB3`）的手机 OTA 工具 | `ota.py` 打包的 `*_ota.bin`（CRC16 + 16 KB 切分），使用 [`multiconn/ota.py`](multiconn/ota.py) |
+| **Linux GCC 产物** | 自动产出 `.hex` / `.hex16` / `_merged.hexf`（已合入 `PB-03_v315_otaboot.hex`） | 产出 `.hex`（`PACK_PHY_OTA := 0`，不捆绑原厂 otaboot） | 产出 `.hex` |
+| **Linux 一键首次烧录** | `make flash DEMO=low_power_adv PORT=/dev/ttyUSB0`（直接刷 `_merged.hexf`） | `make flash DEMO=slb_ota PORT=/dev/ttyUSB0`（自动编译并合入 `slboot`） | `make flash DEMO=multiconn PORT=/dev/ttyUSB0`（自动编译并合入 `slboot`） |
+
+**选型建议：**
+
+- **优先选 PhyPlus 原厂 OTA（`low_power_adv`）**：只需要手机直连 BLE 升级、不想维护自研 Bootloader 或手机端私有协议、希望保留更多 Flash 空间给业务代码或文件系统（不划 172 KB 交换区）。
+- **优先选 SLB OTA（`slboot` + `slb_ota` / `multiconn`）**：需要应用运行期间静默下载（传输中断零风险）、需要主控 MCU 通过串口/SPI 升级 PB-03、或需要在 Bootloader 阶段自定义版本校验 / 加密策略。
+- **避坑提醒（严禁混用）**：`PB-03_v315_otaboot.hex` 与 `slboot` 不可互换；`slb_ota` 虽然在代码里沿用了 `PHY_OTA_ENABLE` 宏来注册 PPSP 服务，但实际必须配合 `slboot` 烧录运行。
+
+## 四、如何选择示例
 
 | 你的目标 | 建议从哪个示例开始 |
 |----------|--------------------|
@@ -57,7 +78,7 @@ low_power_adv ──PhyPlus 原厂 OTA──► OTA_internal_flash（PB-03_v315_
 | 给一个从机应用增加 BLE OTA（PPSP）能力 | `slb_ota`（配合 `slboot`） |
 | 了解或修改 SLB 引导 / 升级逻辑 | `slboot` |
 
-## 四、约定
+## 五、约定
 
 - 每个示例保持 `example/ai-thinker-demo/<demo>/` 的 3 层深度，请勿再向下嵌套，否则工程文件中的相对路径（`..\..\..\components\...`）会失效；
 - 新增业务代码放在各示例的 `source/user_define/` 下，不要修改 `components/` 下的 SDK 源码；

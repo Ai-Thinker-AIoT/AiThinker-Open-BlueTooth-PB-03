@@ -11,7 +11,7 @@
 
 ## 1. Overview & Scope
 
-This guide explains how to flash and upgrade firmware on the **PB-03 / PB-03F** BLE module (based on Phyplus **PHY6222 / PHY6252** SoCs) over **UART** using the vendor tool **PhyPlusKit**. It applies to:
+This guide explains how to flash and upgrade firmware on the **PB-03 / PB-03F** BLE module (based on Phyplus **PHY6222 / PHY6252** SoCs) over **UART**, supporting both **Windows (PhyPlusKit GUI)** and **Linux (built-in `flash_phy6222.py` / `make flash` CLI)**. It applies to:
 
 - **Standalone module users (without a dev board)**: Wiring a USB-to-TTL serial adapter directly to the module pins;
 - **Dev board / SDK developers**: Flashing compiled `.hex` or merged `.hexf` images onto the module for the first time.
@@ -130,7 +130,45 @@ Continue with steps **⑥** and **⑦** in **Figure 5**:
 
 ---
 
-## 5. Troubleshooting (FAQ)
+## 5. Linux CLI UART Flashing (No PhyPlusKit Needed)
+
+On Linux, you can complete the full **build → flash → monitor** loop without switching to Windows by using the built-in [`tools/gcc_build/tools/flash_phy6222.py`](../tools/gcc_build/tools/flash_phy6222.py) script (wired into the root `Makefile`). Hardware wiring is identical to **Section 2.2** (3.3V, cross-connected `TXD↔RXD`, common `GND`).
+
+### 5.1 Setup
+
+```bash
+pip install pyserial
+# If /dev/ttyUSB0 reports Permission denied, add your user to dialout and re-login:
+sudo usermod -aG dialout $USER
+```
+
+### 5.2 One-Command Build & Flash
+
+```bash
+# 1) PhyPlus original OTA demo (flashes build/low_power_adv_merged.hexf directly)
+make flash DEMO=low_power_adv PORT=/dev/ttyUSB0
+
+# 2) SLB OTA demos (auto-builds and merges slboot + app in one pass)
+make flash DEMO=slb_ota PORT=/dev/ttyUSB0
+make flash DEMO=multiconn PORT=/dev/ttyUSB0
+
+# 3) Standalone demos (synthesizes 0x11002000 1st bootinfo automatically)
+make flash DEMO=periph_uart_tput PORT=/dev/ttyUSB0
+
+# 4) Open UART log monitor using the demo's default baud rate
+make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0
+
+# 5) Probe chip revision and Flash JEDEC ID only
+make chipinfo PORT=/dev/ttyUSB0
+```
+
+Workflow:
+1. When prompted with `Sending UXTDWU... Please power-cycle or press RESET on the PB-03 module now.`, power-cycle `VDD`/`GND` (or press RESET); the script captures `cmd>>:`, verifies the chip/Flash ID, erases target sectors, programs & checksum-verifies every block, and issues a software `reset`.
+2. **Factory calibration protection**: By default the tool unlocks Flash and erases only the 4 KB sectors written by the image, **preserving the factory MAC address, RF frequency offset, and XTAL16M trim at `0x11004000`**. Pass `ERASE_ALL=1` (or `--erase-all`) only if you intentionally want a full 512 KB wipe.
+
+---
+
+## 6. Troubleshooting (FAQ)
 
 ### Q1: Module fails to enter download mode (keeps printing `UART TX ASCII: UXTDWU` without `cmd>>:`)
 - **Insufficient power**: Many USB-to-TTL 3.3V pins cannot supply enough peak current. Power the module from an **external 3.3V DC supply** and **connect its `GND` to the USB-to-TTL `GND`**.
@@ -152,8 +190,9 @@ Continue with steps **⑥** and **⑦** in **Figure 5**:
 
 ---
 
-## 6. Related Documentation
+## 7. Related Documentation
 
 - SDK Overview & Build Guide: [README.md](../README.md)
-- AI-Thinker Examples Overview: [example/ai-thinker-demo/README.md](../example/ai-thinker-demo/README.md)
+- AI-Thinker Examples & OTA Selection Guide: [example/ai-thinker-demo/README.md](../example/ai-thinker-demo/README.md)
+- Linux GCC Build & Flash Framework: [tools/gcc_build/README.md](../tools/gcc_build/README.md)
 - SLB Bootloader Partitions & Flashing Order: [example/ai-thinker-demo/slboot/README.md](../example/ai-thinker-demo/slboot/README.md)

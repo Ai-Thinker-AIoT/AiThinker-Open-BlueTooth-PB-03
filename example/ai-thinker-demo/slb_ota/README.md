@@ -122,10 +122,9 @@ make -j                   # or from repo root: make DEMO=slb_ota -j
 Outputs (under `build/`, ignored by `.gitignore`):
 
 - `build/slb_ota.elf`, `build/slb_ota.map`
-- `build/slb_ota.hex` (Keil-compatible multi-segment Intel HEX)
-- `build/slb_ota.hex16`, `build/slb_ota_merged.hexf`
+- `build/slb_ota.hex` (Keil-compatible multi-segment Intel HEX; `PACK_PHY_OTA := 0` is set in `Makefile` so it does not mistakenly bundle vendor `PB-03_v315_otaboot.hex`)
 
-> Legacy upstream `gcc/Makefile` is kept for reference only; prefer the `Makefile` in this directory.
+> On Linux you can auto-merge `slboot` and flash in one command via `make flash PORT=/dev/ttyUSB0` (or from repo root: `make flash DEMO=slb_ota PORT=/dev/ttyUSB0`). Legacy upstream `gcc/Makefile` is kept for reference only; prefer the `Makefile` in this directory.
 
 ---
 
