@@ -69,12 +69,13 @@ __asm void __attribute__((section("ota_app_loader_area"))) jump2app(uint32_t ent
               ALIGN
 }
 #elif defined ( __GNUC__ )
-void jump2app(uint32_t entry)
+void __attribute__((section("ota_app_loader_area"))) jump2app(uint32_t entry)
 {
-    __ASM volatile("ldr r0, %0\n\t"
-                   "ldr r1, [r0, #4]\n\t"
+    __ASM volatile("ldr r1, [%0, #4]\n\t"
                    "bx r1"
-                   :"+m"(entry)
+                   :
+                   : "r"(entry)
+                   : "r1"
                   );
 }
 #endif

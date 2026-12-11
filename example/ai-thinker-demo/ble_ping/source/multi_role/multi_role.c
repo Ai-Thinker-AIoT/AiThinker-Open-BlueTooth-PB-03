@@ -30,7 +30,7 @@
 #include "bcomdef.h"
 #include "OSAL.h"
 #include "OSAL_PwrMgr.h"
-#include "OSAL_bufmgr.h"
+#include "osal_bufmgr.h"
 #include "gatt.h"
 #include "ll.h"
 #include "hci.h"

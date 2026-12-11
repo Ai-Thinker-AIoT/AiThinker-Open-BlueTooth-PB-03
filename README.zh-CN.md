@@ -38,9 +38,11 @@
 │       ├── periph_spi_bridge/ # BLE-SPI 从机透传（P32 READY、4 KB 环）
 │       ├── spi_master_test/   # periph_spi_bridge 的 SPI 主机测试固件
 │       ├── ble_ping/          # BLE 应用层往返时延（ping）测试，两块 PB-03
-│       ├── linux_build/       # Linux GCC 纯 BLE 从机 + 原厂 OTA + 宿主机单测
 │       ├── slb_ota/           # SLB OTA 应用示例（配合 slboot 使用）
 │       └── slboot/            # SLB OTA bootloader
+├── tools/
+│   └── gcc_build/         # 模块化 Linux GCC 构建框架（全部 8 个自研示例共用）
+├── Makefile               # 根目录 Linux GCC 总控构建入口（`make all-demos -j`）
 ├── scripts/               # 仓库维护脚本
 ├── docs/                  # 烧录指引与配图（PB-03F模组烧录指引.md / .html）
 ├── README.md              # 英文版（默认）
@@ -64,7 +66,6 @@
 | **periph_spi_bridge** | `example/ai-thinker-demo/periph_spi_bridge` | BLE ↔ SPI 从机透传：248 字节帧、P32 READY、4 KB 环、DMA RX ISR 解析 + 应用 re-arm、明文 8/8、4 MHz 主机；实测下行约 100 kB/s；4 MHz MISO 约 8% 错帧限制 | [README](example/ai-thinker-demo/periph_spi_bridge/README.zh-CN.md) |
 | **spi_master_test** | `example/ai-thinker-demo/spi_master_test` | `periph_spi_bridge` 的 SPI0 主机测试固件：4 MHz、P32 READY 输入、默认仅下行、第二块 PB-03 | [README](example/ai-thinker-demo/spi_master_test/README.zh-CN.md) |
 | **ble_ping** | `example/ai-thinker-demo/ble_ping` | 两块 PB-03 的 BLE 应用层往返时延（ping）测试：`AT+ROLE` 切换 Responder/Pinger，统计 min/avg/max/百分位/抖动/丢包；AT 调节 CI、PHY（1M/2M/Coded）、DLE 和负载；明文、no sleep | [README](example/ai-thinker-demo/ble_ping/README.zh-CN.md) |
-| **linux_build** | `example/ai-thinker-demo/linux_build` | Linux GCC + Makefile 纯 BLE 从机 + 原厂 PhyPlus OTA 低耦合示例：Keil5 等价内存布局、自动产出 `.hex`/`.hex16`/`_merged.hexf` 与 `make test` 宿主机单测（已实板验证 OTA 通过） | [README](example/ai-thinker-demo/linux_build/README.zh-CN.md) |
 | **slb_ota** | `example/ai-thinker-demo/slb_ota` | 基于 SLB（Smart Low-power Bootloader）的 OTA 应用示例，通过 PPSP 服务接收固件 | [README](example/ai-thinker-demo/slb_ota/README.zh-CN.md) |
 | **slboot** | `example/ai-thinker-demo/slboot` | SLB OTA bootloader，检查交换区并搬移/跳转新固件 | [README](example/ai-thinker-demo/slboot/README.zh-CN.md) |
 
@@ -99,18 +100,18 @@
 > 本仓库的**自研示例**不提供 `.uvoptx` / `.uvguix.*`（个人调试配置，Keil 首次打开会自动生成）；
 > 原厂示例中个别目录可能自带 `.uvoptx`，保持上游原样。
 
-### 3.2 GCC
+### 3.2 Linux GCC（`arm-none-eabi-gcc`）
 
-当前提供 `Makefile` 的自研示例：
+全部 8 个自研示例均已通过 [tools/gcc_build/](tools/gcc_build/README.md) 模块化框架实现 Linux GCC 开箱即编（零改动 `components/`、`lib/`、`misc/`，构建期自动规范化 Keil `lib/*.lib`）：
 
-| 示例 | 命令 | 说明 |
-|------|------|------|
-| **linux_build** | `cd example/ai-thinker-demo/linux_build && make -j` | **推荐（开箱即编）**：自动规范化 `lib/*.lib` 并一键生成 `.hex`、`.hex16`、`_merged.hexf`，支持 `make test` 宿主机单测 |
-| slb_ota | `cd example/ai-thinker-demo/slb_ota/gcc && make -j` | 沿袭原厂 `components.mk`，需额外提供原厂 GCC 静态库 `libphy6222_*.a` |
-| slboot  | `cd example/ai-thinker-demo/slboot/gcc && make -j` | 沿袭原厂 `slb_components.mk`，需额外提供原厂 GCC 静态库 `libphy6222_*.a` |
+```bash
+make all-demos -j               # 一键编译全部 8 个自研示例
+make DEMO=low_power_adv -j      # 编译单个示例（也可 cd example/ai-thinker-demo/<demo> && make -j）
+make clean-all                  # 清理全部示例的 build/ 目录
+```
 
-需要 `arm-none-eabi-gcc` 工具链。`multiconn`、`low_power_adv`、`periph_uart_tput`、`periph_spi_bridge`、`spi_master_test`、`ble_ping` 目前仅提供 Keil 工程。
-`slb_ota` 的 GCC 与 Keil 编译宏差异见 [slb_ota/README.zh-CN.md](example/ai-thinker-demo/slb_ota/README.zh-CN.md#五编译)。
+- 依赖 `arm-none-eabi-gcc`、`make`、`python3`、`awk`（自动查找 `PATH` 或 `~/.local/bin/`，也可通过 `CROSS_COMPILE=...` 指定）。
+- 产物统一输出到各示例的 `build/` 目录：Keil 规范多段 `.hex`（启用原厂 `PHY_OTA_ENABLE` 的 `low_power_adv`、`slb_ota` 还会自动产出 BLE OTA `.hex16` 与 Bootloader+App 整包 `_merged.hexf`）。
 
 ---
 
@@ -136,8 +137,8 @@ git merge upstream/v3.1.6
 
 ## 五、提交约定
 
-- 不要提交构建产物：`Objects/`、`Listings/`、`linux_build/build/`、`*.axf`、`*.htm`、`*.lnp`、`*.dep`、
-  `*.uvguix.*`、`*.hex16`、`*.hexf`（`.gitignore` 已覆盖；`linux_build/bootloader/PB-03_v315_otaboot.hex` 为预编译 OTA bootloader 输入文件，已通过 `linux_build/.gitignore` 放行）
+- 不要提交构建产物：`Objects/`、`Listings/`、`example/ai-thinker-demo/*/build/`、`*.axf`、`*.htm`、`*.lnp`、`*.dep`、
+  `*.uvguix.*`、`*.hex16`、`*.hexf`（`.gitignore` 已覆盖；`tools/gcc_build/bootloader/PB-03_v315_otaboot.hex` 为预编译 OTA bootloader 输入文件，已通过 `tools/gcc_build/.gitignore` 放行）
 - 各 OTA bootloader 工程 `bin/` 目录下的 `ER_ROM_CODE`、`JUMP_TABLE`、`OTA_APP_LOADER`、
   `OTA_SECTOR`（如 `example/ai-thinker-demo/slboot/bin/`、`example/OTA/OTA_internal_flash/bin/`）
   是 **Keil `fromelf --bin` 导出的分段产物**（沿袭原厂随仓保留，供直接烧录/合并镜像参考；

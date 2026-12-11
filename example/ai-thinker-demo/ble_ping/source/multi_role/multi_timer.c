@@ -3,8 +3,8 @@
 */
 #include "types.h"
 #include "multi_timer.h"
-#include "osal.h"
-#include "osal_memory.h"
+#include "OSAL.h"
+#include "OSAL_Memory.h"
 // #include "log.h"
 #include "multi.h"
 //timer handle list head. master role use head_handle list, slave role use slave_head_handle list.
