@@ -105,6 +105,8 @@
 全部 8 个自研示例均已通过 [tools/gcc_build/](tools/gcc_build/README.md) 模块化框架实现 Linux GCC 开箱即编（零改动 `components/`、`lib/`、`misc/`，构建期自动规范化 Keil `lib/*.lib`）：
 
 ```bash
+./scripts/setup-linux-env.sh                        # 首次搭建：自动安装锁定版 Arm GNU Toolchain 到 ~/.local 并校验环境
+make check-env                                      # 仅校验当前机器 Linux 编译/烧录环境是否就绪
 make all-demos -j                                   # 一键编译全部 8 个自研示例
 make DEMO=low_power_adv -j                          # 编译单个示例（也可 cd example/ai-thinker-demo/<demo> && make -j）
 make flash DEMO=low_power_adv PORT=/dev/ttyUSB0     # Linux 串口烧录（SLB 示例自动编译并合入 slboot）
@@ -112,7 +114,7 @@ make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0   # 打开串口日志监视�
 make clean-all                                      # 清理全部示例的 build/ 目录
 ```
 
-- 依赖 `arm-none-eabi-gcc`、`make`、`python3`、`awk`（自动查找 `PATH` 或 `~/.local/bin/`，也可通过 `CROSS_COMPILE=...` 指定）；串口烧录与监视需 `pip install pyserial`。
+- 依赖 `arm-none-eabi-gcc`（含 `newlib-nano`）、`make >= 4.2`、`python3 >= 3.7`、`awk`（自动查找 `PATH` 或 `~/.local/bin/`，也可通过 `CROSS_COMPILE=...` 指定）；串口烧录与监视需 `pyserial`（见 `tools/gcc_build/requirements.txt`）。离线机器可使用 `./scripts/setup-linux-env.sh --offline <目录或压缩包>` 安装。
 - 产物统一输出到各示例的 `build/` 目录：Keil 规范多段 `.hex`（采用 PhyPlus 原厂 OTA 的 `low_power_adv` 还会自动产出 BLE OTA `.hex16` 与含 `PB-03_v315_otaboot.hex` 的整包 `_merged.hexf`；SLB OTA 示例 `slb_ota` / `multiconn` 输出 `.hex`，执行 `make flash` 时自动合入 `slboot` 烧录）。两套 OTA 方案对比详见 [example/ai-thinker-demo/README.zh-CN.md](example/ai-thinker-demo/README.zh-CN.md)。
 
 ---

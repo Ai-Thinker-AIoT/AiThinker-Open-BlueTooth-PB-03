@@ -1,0 +1,4 @@
+# Optional host Python dependencies for Linux UART ISP flashing & serial monitoring
+# (tools/gcc_build/tools/flash_phy6222.py).
+# Pure firmware compilation requires only the Python 3.7+ standard library.
+pyserial>=3.5

@@ -9,6 +9,7 @@
 #   make flash DEMO=low_power_adv PORT=/dev/ttyUSB0 Build & flash via UART ISP
 #   make monitor DEMO=low_power_adv PORT=/dev/ttyUSB0 Open serial log monitor
 #   make chipinfo PORT=/dev/ttyUSB0                 Probe chip rev & Flash ID
+#   make check-env                                  Check Linux GCC build/flash environment
 #   make clean DEMO=low_power_adv                   Clean a single demo
 #   make clean-all                                  Clean all demos
 # =============================================================================
@@ -35,7 +36,7 @@ else
 .DEFAULT_GOAL := help
 endif
 
-.PHONY: help list-demos build all-demos clean clean-all flash monitor chipinfo erase test-tools $(DEMOS)
+.PHONY: help list-demos build all-demos clean clean-all flash monitor chipinfo erase check-env test-tools $(DEMOS)
 
 help:
 	@echo "AI-Thinker PB-03 Linux GCC Build & Flash System (tools/gcc_build/)"
@@ -52,6 +53,7 @@ help:
 	@echo "  make monitor DEMO=<name> PORT=/dev/ttyUSB0      Open UART monitor with demo's default baud rate"
 	@echo "  make chipinfo PORT=/dev/ttyUSB0                 Connect to ROM bootloader and print chip/Flash info"
 	@echo "  make erase PORT=/dev/ttyUSB0 [ERASE_ALL=1]      Erase Flash via UART ISP"
+	@echo "  make check-env                                  Verify Linux GCC toolchain & host dependencies"
 	@echo "  make test-tools                                 Run unit tests for build/flash host tools"
 	@echo ""
 	@echo "Demos: $(DEMOS)"
@@ -141,6 +143,9 @@ erase:
 	@$(PYTHON) $(FLASH_TOOL) erase -p $(PORT) \
 		$(if $(filter 1,$(ERASE_ALL)),--all,) \
 		$(FLASH_FLAGS)
+
+check-env:
+	@./scripts/setup-linux-env.sh --check
 
 test-tools:
 	@$(PYTHON) tools/gcc_build/tools/test_flash_phy6222.py

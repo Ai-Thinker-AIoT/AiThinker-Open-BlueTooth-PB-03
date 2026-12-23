@@ -25,8 +25,20 @@ tools/gcc_build/
 │   ├── pack_phyplus_ota.py     # Keil 规范多段 .hex / OTA .hex16 / 合并 .hexf 打包
 │   ├── flash_phy6222.py        # Linux UART ISP 烧录与串口日志监视工具（依赖 pyserial）
 │   └── test_flash_phy6222.py   # flash_phy6222.py 协议模拟与镜像打包单元测试
+├── requirements.txt            # 可选 Python 依赖声明（pyserial，仅串口烧录/监视需要）
 └── bootloader/
     └── PB-03_v315_otaboot.hex  # 原厂 PhyPlus OTA Bootloader 预编译镜像
+```
+
+## 环境搭建与自检
+
+新 Linux 机器可直接运行仓库根目录的一键环境脚本（免 `sudo`，自动按架构下载并校验 SHA256，安装锁定版官方 Arm GNU Toolchain `14.2.rel1` 到 `~/.local/opt/` 并软链到 `~/.local/bin/`，与 `toolchain.mk` 自动探测无缝衔接）：
+
+```bash
+./scripts/setup-linux-env.sh                      # 自动安装锁定版工具链并校验环境
+./scripts/setup-linux-env.sh --offline <目录/包>  # 离线安装（支持本地 .tar.xz 及 pyserial .whl）
+./scripts/setup-linux-env.sh --skip-pyserial      # 仅搭建纯编译环境
+make check-env                                    # 随时检查编译/烧录环境是否就绪
 ```
 
 ## 已接入例程（共 8 个）
