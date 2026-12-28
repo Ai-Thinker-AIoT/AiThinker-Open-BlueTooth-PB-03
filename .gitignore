@@ -74,3 +74,13 @@ Listings/
 *.zip
 *.7z
 *.rar
+
+# ===== AI Agent 外部 Skills 本地安装产物（仅跟踪仓内 .agents/skills/coder-pb-03/）=====
+.agents/skills/*
+!.agents/skills/coder-pb-03/
+.claude/skills/
+.cursor/skills/
+.codex/skills/
+.opencode/skills/
+.windsurf/skills/
+skills-lock.json

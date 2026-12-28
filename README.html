@@ -85,6 +85,10 @@
 │       └── slboot/            # SLB OTA bootloader
 ├── tools/
 │   └── gcc_build/         # 模块化 Linux GCC 构建框架（全部 8 个自研示例共用）
+├── .agents/
+│   └── skills/
+│       └── coder-pb-03/   # PB-03 / PHY6222 专属 AI Agent Skill（Agent Skills 开放标准）
+├── AGENTS.md              # 跨工具 AI 规则基线（CLAUDE.md 通过 @AGENTS.md 复用）
 ├── Makefile               # 根目录 Linux GCC 总控构建入口（make all-demos -j）
 ├── scripts/               # 仓库维护脚本
 ├── docs/                  # 烧录指引与配图（PB-03F模组烧录指引.md / .html）
@@ -173,7 +177,15 @@ git merge upstream/v3.1.6
 <h2 id="zh-h-8">五、提交约定</h2>
 <ul><li>不要提交构建产物：<code>Objects/</code>、<code>Listings/</code>、<code>example/ai-thinker-demo/*/build/</code>、<code>*.axf</code>、<code>*.htm</code>、<code>*.lnp</code>、<code>*.dep</code>、 <code>*.uvguix.*</code>、<code>*.hex16</code>、<code>*.hexf</code>（<code>.gitignore</code> 已覆盖；<code>tools/gcc_build/bootloader/PB-03_v315_otaboot.hex</code> 为预编译 OTA bootloader 输入文件，已通过 <code>tools/gcc_build/.gitignore</code> 放行）</li><li>各 OTA bootloader 工程 <code>bin/</code> 目录下的 <code>ER_ROM_CODE</code>、<code>JUMP_TABLE</code>、<code>OTA_APP_LOADER</code>、 <code>OTA_SECTOR</code>（如 <code>example/ai-thinker-demo/slboot/bin/</code>、<code>example/OTA/OTA_internal_flash/bin/</code>） 是 <strong>Keil <code>fromelf --bin</code> 导出的分段产物</strong>（沿袭原厂随仓保留，供直接烧录/合并镜像参考； 重新编译对应工程时会被覆盖），请勿删除或将 <code>bin/</code> 加入 <code>.gitignore</code></li><li>新增业务代码请放在各示例的 <code>source/user_define/</code> 下，避免修改 SDK profile 源码</li><li>新增示例请放在 <code>example/ai-thinker-demo/&lt;demo&gt;/</code>，并保持 3 层深度</li></ul>
 <hr />
-<h2 id="zh-h-9">六、许可证</h2>
+<h2 id="zh-h-9">六、AI 辅助开发（Skills）</h2>
+<p>本仓库内置跨工具 AI 规则基线（<code>AGENTS.md</code> 与 <code>CLAUDE.md</code>）及 PB-03 专属开发技能 <code>.agents/skills/coder-pb-03/</code>（遵循 Agent Skills 开放标准，兼容 Antigravity、Codex、Cursor、Claude Code、GitHub Copilot、Windsurf 与 Gemini CLI）。推荐从 <code>Ai-Thinker-AIoT/skills</code> 定向外部安装以下 3 个通用 Skill：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>npx skills add Ai-Thinker-AIoT/skills \
+  --skill ai-thinker-c-coding-standard \
+  --skill embedded-code-review \
+  --skill board-pins</code></pre></div>
+<div class="callout callout-info">请勿全量安装其他芯片 Skill（如 BL602/BL616/LoRa 或 <code>ota-generator</code>）。本地安装的外部 Skill 已被 <code>.gitignore</code> 忽略，本仓仅跟踪 <code>.agents/skills/coder-pb-03/</code>；冲突裁决规则（原厂目录只读、OSAL 非 FreeRTOS）见 <code>AGENTS.md</code>。</div>
+<hr />
+<h2 id="zh-h-10">七、许可证</h2>
 <p>原厂 SDK、<code>lib/*.lib</code>、<code>components/ethermind/</code>（第三方 mesh 库）、 <code>components/libraries/tinycrypt-0.2.8/</code> 等均遵循其各自的授权条款， 公开分发前请确认已获得相应授权。详见各目录内的 LICENSE / 版权声明。</p>
         </div>
         <div data-lang="en" id="doc-en">
@@ -215,6 +227,10 @@ git merge upstream/v3.1.6
 │       └── slboot/            # SLB OTA bootloader
 ├── tools/
 │   └── gcc_build/         # Modular Linux GCC build framework (shared by all 8 demos)
+├── .agents/
+│   └── skills/
+│       └── coder-pb-03/   # PB-03 / PHY6222 AI agent skill (Agent Skills open standard)
+├── AGENTS.md              # Cross-tool AI agent baseline rules (CLAUDE.md imports @AGENTS.md)
 ├── Makefile               # Top-level Linux GCC build orchestrator (make all-demos -j)
 ├── scripts/               # Repository maintenance scripts
 ├── docs/                  # Flashing guides &amp; images (PB-03F_Flashing_Guide.md / .html)
@@ -303,7 +319,15 @@ git merge upstream/v3.1.6
 <h2 id="en-h-8">5. Commit Conventions</h2>
 <ul><li>Do not commit build artifacts: <code>Objects/</code>, <code>Listings/</code>, <code>example/ai-thinker-demo/*/build/</code>, <code>*.axf</code>, <code>*.htm</code>, <code>*.lnp</code>, <code>*.dep</code>, <code>*.uvguix.*</code>, <code>*.hex16</code>, <code>*.hexf</code> (already covered by <code>.gitignore</code>; <code>tools/gcc_build/bootloader/PB-03_v315_otaboot.hex</code> is a prebuilt OTA bootloader input explicitly tracked via <code>tools/gcc_build/.gitignore</code>)</li><li><code>ER_ROM_CODE</code>, <code>JUMP_TABLE</code>, <code>OTA_APP_LOADER</code>, <code>OTA_SECTOR</code> under each OTA bootloader's <code>bin/</code> directory (e.g. <code>example/ai-thinker-demo/slboot/bin/</code>, <code>example/OTA/OTA_internal_flash/bin/</code>) are <strong>segmented <code>fromelf --bin</code> outputs retained in the repository</strong> (matching upstream) for direct flashing / image merging; they are overwritten whenever the bootloader is rebuilt — do not delete them or ignore <code>bin/</code> in <code>.gitignore</code></li><li>Put new application code under each example's <code>source/user_define/</code>; avoid modifying SDK profile sources</li><li>Add new examples under <code>example/ai-thinker-demo/&lt;demo&gt;/</code> and keep the 3-level depth</li></ul>
 <hr />
-<h2 id="en-h-9">6. License</h2>
+<h2 id="en-h-9">6. AI-Assisted Development (Skills)</h2>
+<p>This repository ships cross-tool AI agent rules (<code>AGENTS.md</code> and <code>CLAUDE.md</code>) and the PB-03-specific skill <code>.agents/skills/coder-pb-03/</code> (following the open Agent Skills specification for Antigravity, Codex, Cursor, Claude Code, GitHub Copilot, Windsurf, and Gemini CLI). Install only the 3 relevant shared skills from <code>Ai-Thinker-AIoT/skills</code>:</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>npx skills add Ai-Thinker-AIoT/skills \
+  --skill ai-thinker-c-coding-standard \
+  --skill embedded-code-review \
+  --skill board-pins</code></pre></div>
+<div class="callout callout-info">Avoid installing unrelated chip skills (BL602/BL616/LoRa or <code>ota-generator</code>). Locally installed external skills are ignored by <code>.gitignore</code>; only <code>.agents/skills/coder-pb-03/</code> is tracked. See <code>AGENTS.md</code> for PB-03 override rules (read-only SDK and OSAL vs. FreeRTOS).</div>
+<hr />
+<h2 id="en-h-10">7. License</h2>
 <p>The upstream SDK, <code>lib/*.lib</code>, <code>components/ethermind/</code> (third-party mesh library), <code>components/libraries/tinycrypt-0.2.8/</code> and others are governed by their respective licenses. Confirm that the required permissions are obtained before public distribution. See the LICENSE files / copyright notices in each directory.</p>
         </div>
       </article>

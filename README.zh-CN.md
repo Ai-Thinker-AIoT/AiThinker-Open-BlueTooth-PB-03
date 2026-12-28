@@ -42,6 +42,10 @@
 │       └── slboot/            # SLB OTA bootloader
 ├── tools/
 │   └── gcc_build/         # 模块化 Linux GCC 构建框架（全部 8 个自研示例共用）
+├── .agents/
+│   └── skills/
+│       └── coder-pb-03/   # PB-03 / PHY6222 专属 AI Agent Skill（Agent Skills 开放标准）
+├── AGENTS.md              # 跨工具 AI 规则基线（CLAUDE.md 通过 @AGENTS.md 复用）
 ├── Makefile               # 根目录 Linux GCC 总控构建入口（`make all-demos -j`）
 ├── scripts/               # 仓库维护脚本
 ├── docs/                  # 烧录指引与配图（PB-03F模组烧录指引.md / .html）
@@ -152,7 +156,24 @@ git merge upstream/v3.1.6
 
 ---
 
-## 六、许可证
+## 六、AI 辅助开发（Skills）
+
+本仓库内置跨工具 AI 规则基线（[AGENTS.md](AGENTS.md) 与 [CLAUDE.md](CLAUDE.md)）及 PB-03 专属开发技能 [`.agents/skills/coder-pb-03/`](.agents/skills/coder-pb-03/SKILL.md)（遵循 Agent Skills 开放标准，兼容 Antigravity、Codex、Cursor、Claude Code、GitHub Copilot、Windsurf 与 Gemini CLI）。
+
+如需配套使用安信可官方通用嵌入式 C 规范、代码审查与开发板引脚查询能力，建议从 [`Ai-Thinker-AIoT/skills`](https://github.com/Ai-Thinker-AIoT/skills) **定向外部安装**以下 3 个通用 Skill：
+
+```bash
+npx skills add Ai-Thinker-AIoT/skills \
+  --skill ai-thinker-c-coding-standard \
+  --skill embedded-code-review \
+  --skill board-pins
+```
+
+> 请勿全量安装 `Ai-Thinker-AIoT/skills`（其中 BL602/BL616/LoRa 或 MD5 `ota-generator` 等其他芯片 Skill 不适用于 PHY6222）。通过上述命令在项目内本地安装的外部 Skill 已被 `.gitignore` 忽略，本仓仅跟踪自研 `.agents/skills/coder-pb-03/`。公司通用规范在 PB-03 下的适用范围（只读原厂 SDK 边界、OSAL 非 FreeRTOS 等）见 [AGENTS.md](AGENTS.md)。
+
+---
+
+## 七、许可证
 
 原厂 SDK、`lib/*.lib`、`components/ethermind/`（第三方 mesh 库）、
 `components/libraries/tinycrypt-0.2.8/` 等均遵循其各自的授权条款，

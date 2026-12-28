@@ -42,6 +42,10 @@ The original SDK sources are kept intact, and AI-Thinker's own examples are adde
 │       └── slboot/            # SLB OTA bootloader
 ├── tools/
 │   └── gcc_build/         # Modular Linux GCC build framework (shared by all 8 demos)
+├── .agents/
+│   └── skills/
+│       └── coder-pb-03/   # PB-03 / PHY6222 AI agent skill (Agent Skills open standard)
+├── AGENTS.md              # Cross-tool AI agent baseline rules (CLAUDE.md imports @AGENTS.md)
 ├── Makefile               # Top-level Linux GCC build orchestrator (`make all-demos -j`)
 ├── scripts/               # Repository maintenance scripts
 ├── docs/                  # Flashing guides & images (PB-03F_Flashing_Guide.md / .html)
@@ -152,7 +156,24 @@ git merge upstream/v3.1.6
 
 ---
 
-## 6. License
+## 6. AI-Assisted Development (Skills)
+
+This repository ships cross-tool AI agent rules ([AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md)) together with a PB-03-specific skill under [`.agents/skills/coder-pb-03/`](.agents/skills/coder-pb-03/SKILL.md) (following the open Agent Skills specification for Antigravity, Codex, Cursor, Claude Code, GitHub Copilot, Windsurf, and Gemini CLI).
+
+To complement the project skill with Ai-Thinker's shared embedded C coding standards, deep code review checklist, and PB-03 dev-board pin lookup, install only the 3 relevant skills from [`Ai-Thinker-AIoT/skills`](https://github.com/Ai-Thinker-AIoT/skills):
+
+```bash
+npx skills add Ai-Thinker-AIoT/skills \
+  --skill ai-thinker-c-coding-standard \
+  --skill embedded-code-review \
+  --skill board-pins
+```
+
+> Avoid installing the entire `Ai-Thinker-AIoT/skills` repository (other chip skills such as BL602/BL616/LoRa or MD5 `ota-generator` do not apply to PHY6222). Locally installed external skill copies are ignored by `.gitignore`; only `.agents/skills/coder-pb-03/` is tracked in this repository. See [AGENTS.md](AGENTS.md) for how company skills map to PB-03 (read-only SDK boundary and OSAL vs. FreeRTOS rules).
+
+---
+
+## 7. License
 
 The upstream SDK, `lib/*.lib`, `components/ethermind/` (third-party mesh library),
 `components/libraries/tinycrypt-0.2.8/` and others are governed by their respective licenses.
