@@ -83,3 +83,59 @@
    - 所有 HTML（含 `docs/PB-03F模组烧录指引.html` 与每个示例的 `README.html`）侧边栏列表一致且无断链。
 4. **CNB 远端强制 GPG 签名**：推送 `origin`（`cnb.cool`）要求提交包含有效 GPG 签名；若被 `pre-receive hook declined` 拒绝，配置 `git config --global user.signingkey <KEY_ID>`、`commit.gpgsign true` 与 `export GPG_TTY=$(tty)`，再用 `git commit --amend -S --no-edit` 补签。
 5. **警惕误提交缓存**：Python 运行脚本会在目录生成 `__pycache__/*.pyc`，推送前务必 `git status` 检查确认未误跟踪。
+
+---
+
+## 6. HardFault 崩溃日志解读与 `DEBUG_INFO` 日志分级
+
+### 6.1 `DEBUG_INFO` 宏分级（见 `components/driver/log/log.h`）
+
+| `DEBUG_INFO` 值 | `LOG(...)` | `AT_LOG(...)` / `LOG_DEBUG(...)` | 常见用法 |
+| :---: | :---: | :---: | :--- |
+| `0` | 关闭 | 关闭 | 量产/Bootloader（如 `slboot`） |
+| `1` | 开启 | 关闭 | 常规应用默认（如 `low_power_adv`、`slb_ota`） |
+| `2` | 关闭 | 开启 | 仅关注 AT / 调试日志 |
+| `3` | 开启 | 开启 | 全量调试（如 `multiconn`） |
+
+### 6.2 HardFault 现场还原与定位（`misc/jump_table.c`）
+
+当芯片发生 HardFault 且 `DEF_HARD_FAULT_LOG_DEBUG=1` 时，`misc/jump_table.c` 的 `_hard_fault()` 会自动通过 **UART0 `P9 @ 115200`** 打印完整现场并停机（`while(1)`）：
+
+```text
+[Hard fault handler]
+R0-R3        = 0x... 0x... 0x... 0x...
+R4-R7        = 0x... 0x... 0x... 0x...
+R8-R11       = 0x... 0x... 0x... 0x...
+R12,SP,LR,PC = 0x... 0x... 0x... 0x...
+PSR  = 0x...  ICSR = 0x...
+[OSAL]idx <task_id> Func 0x<task_handler_addr> systick <tick> rtc <rtc>
+-----------dump stack--------------
+```
+
+**快速定位死机源码行（Linux GCC 默认 `-g3` 带完整调试信息）**：
+```bash
+# 将日志中的 PC、LR、Func 地址直接还原为函数名与源码行号
+arm-none-eabi-addr2line -e example/ai-thinker-demo/<demo>/build/<demo>.elf -f -i 0x<PC> 0x<LR> 0x<Func>
+
+# 若 PC 落在 0x0000xxxx（芯片 ROM 内），查 misc/bb_rom_sym_m0.txt 找最近符号并回溯 LR
+# 若需对照汇编与内存分布，查看 build/<demo>.map 或执行 make -C example/ai-thinker-demo/<demo> asm
+```
+
+常见 HardFault 诱因自查：
+- Cortex-M0 **非对齐内存访问**（将未 4 字节对齐的 `uint8_t*` 强转为 `uint32_t*` 解引用，如 BLE/UART 协议包解析未用 `osal_memcpy` 或逐字节拼装）；
+- Flash 擦写期间调用了位于 Flash XIP（`0x1102xxxx`）的函数或 ISR；
+- 栈溢出（默认 `STACK_SIZE = 0x800` = 2 KB，函数内定义了大局部数组）；
+- `SLEEP=1` 下变量落在未保持的 `RET_SRAM2`（`>= 0x1FFFC000`），唤醒后指针全变乱码。
+
+---
+
+## 7. Windows Keil MDK5 与 PhyPlusKit 同步/烧录要点
+
+1. **双端工程 1:1 对齐清单**：新增 `.c` 文件、头文件目录、宏定义或调整 `XIP_OBJS` 时，若示例需支持 Keil，须同步更新：
+   - `<demo>.uvprojx` 的源文件列表、Include Path、`Define` 宏；
+   - `scatter_load.sct` 的 `ER_IROM1` / `ER_IROM2` / `ER_ROM_XIP` 布局；
+   - 不提交 `.uvoptx`（个人调试配置）与 `.uvguix.*`。
+2. **PhyPlusKit 烧录常见坑（详见 `docs/PB-03F模组烧录指引.md`）**：
+   - **始终卡在 `UART TX ASCII: UXTDWU` 不出 `cmd>>:`**：最常见原因是 USB-TTL 的 3.3V 供电电流不足（尤其部分廉价转换板），改用外部 3.3V DC 稳压电源供电并与 USB-TTL **共地（GND）**；其次核对先点 `Connect` 发 `UXTDWU` **再**拔插 `VDD`/`GND` 复位，且 TX/RX 交叉正确。
+   - **慎用全片 `Erase 512k`**：PhyPlusKit 默认点击 `Erase (512k)` 会清空 `0x11004000` 出厂 MAC，若执行了全片擦除，务必在 `Single` 标签页重新填写 `MAC` 再点 `Write`（Linux 端 `make flash` 则默认按 4 KB 扇区擦除，自动保留出厂 MAC/RF 校准）。
+   - **SLB 示例（`slb_ota` / `multiconn`）首次烧录**：在 PhyPlusKit 必须通过 `HEX Merge` 合入 `slboot` + 应用 `.hex`（或按分区顺序刷写），切勿漏刷 `slboot` 或误刷原厂 `PB-03_v315_otaboot.hex`。
